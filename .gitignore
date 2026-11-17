@@ -18,6 +18,8 @@ Hardware/**/*.kicad_prl
 Hardware/**/erc.rpt
 Hardware/**/*.pdf
 Hardware/**/#auto_saved_files#
+Hardware/mcdu_keys.csv
+Hardware/mcdu_keys.png
 __pycache__/
 
 # OS

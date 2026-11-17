@@ -23,18 +23,9 @@ SOD123 = "Diode_SMD:D_SOD-123"
 SMA = "Diode_SMD:D_SMA_Handsoldering"
 KEYSW = "Button_Switch_THT:SW_PUSH_6mm_H5mm"   # placeholder until the key switch is chosen
 
-# Manual numbering of the WinCtrl MCDU-32 (docs/architecture.md); Fenix-style names.
-KEYS = (["LSK1L", "LSK2L", "LSK3L", "LSK4L", "LSK5L", "LSK6L",
-         "LSK1R", "LSK2R", "LSK3R", "LSK4R", "LSK5R", "LSK6R",
-         "DIR", "PROG", "PERF", "INIT", "DATA", "BLANK1", "BRT",
-         "FPLN", "RADNAV", "FUELPRED", "SECFPLN", "ATCCOMM", "MENU", "DIM",
-         "AIRPORT", "BLANK2", "SLEW_LEFT", "SLEW_UP", "SLEW_RIGHT", "SLEW_DOWN",
-         "1", "2", "3", "4", "5", "6", "7", "8", "9", "DOT", "0", "PLUSMINUS"]
-        + [chr(c) for c in range(ord("A"), ord("Z") + 1)]
-        + ["SLASH", "SP", "OVFY", "CLR"])
-assert len(KEYS) == 74
+from mcdu_keys import KEYS, INDICATORS   # WinCtrl manual numbering, Fenix-style names
+
 NCOL, NROW = 10, 8
-INDICATORS = ["FM1", "IND", "RDY", "FM2", "FAIL", "FM", "MENU"]
 
 # ---- 1. MCU -----------------------------------------------------------
 text("1 · RASPBERRY PI PICO (RP2040), castellated", 15, 18)

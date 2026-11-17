@@ -315,6 +315,53 @@ vector, so positions can be measured in the PDF (PyMuPDF `get_drawings`).
   Check a few key pitches against a photo of a real MCDU or the user's measurements
   before placing keys from it.
 
+### Measured on the manual's drawings (2026-11-17)
+
+`Hardware/tools/mcdu_layout.py` reads the vector front views. The back view (page 7)
+is to scale: the 6 holes measure 136 × (105 + 95) mm at one scale, 1.4715 pt/mm on
+both axes. **The front views (pages 4 and 10) are not**: their outline is 1.49 high
+for 1 wide instead of 228 / 146 = 1.56, so they are stretched per axis to 146 × 228.
+They are also not symmetric (left LSKs 3.5–11.5 mm from the left edge, right ones
+129–137 mm, i.e. 9 mm from the right edge). Treat every number below as ±1–2 mm
+until checked on a real unit or a scaled photo.
+
+| Item | Size (mm) | Pitch (mm) | Notes |
+|---|---|---|---|
+| Screen window (bezel opening) | about 100 × 77 | — | from x 20 to 120, y 20 to 97: a **5" 4:3** screen |
+| Line select keys | about 8 × 6.8 | 11.4 vertical | LSK1 centre at y ≈ 33.4; a short tick bar points from each key to the screen |
+| Function keys (DIR … MCDU MENU, AIRPORT, slew) | about 14.3 × 10 | 17.3 across, 11.3 down | DIR centre ≈ (21.7, 115) |
+| BRT / DIM | one key about 9 × 15.5, split in two halves | — | right of the function rows |
+| Letter keys | about 9.7 × 10 | 13.7 across, 13.6 down | A centre ≈ (63.6, 143) |
+| Number keys | round, about Ø9.5 | 13.6 | 1 centre ≈ (19.9, 173) |
+
+Key centres for all 74 keys: `mcdu_layout.py` writes `Hardware/mcdu_keys.csv`. The
+letter and number keys come from matched outlines; keys 1–32 (LSKs, function keys,
+slew) are drawn as loose lines, so their CSV positions are the number labels of
+page 10 and are off by up to about 2.5 mm (LSK1L: label y 35.9, key 33.4). Use the
+table above for those until they are measured properly.
+
+### The 3.5" display against a real-size MCDU (2026-11-17)
+
+* The real screen window is about 100 × 77 mm; the 3.5" panel's active area is
+  73.4 × 49.0 mm. At real size it fills about 73 % of the width and 64 % of the
+  height of the window.
+* **The LSKs cannot line up with the text.** The LSKs sit next to the data lines
+  (rows 3, 5, … 13), two text rows apart, 11.4 mm apart. The 3.5" panel's 14 rows are
+  3.5 mm apart (22 px of 320 over 49 mm), so two rows are 7 mm: the six data lines
+  span 35 mm against the LSKs' 57 mm.
+* So with real-size keys a real-size MCDU needs a screen about 80 mm tall for the 14
+  rows, i.e. a 5" 4:3 panel (101.6 × 76.2 mm: rows 5.4 mm apart, LSK pairs 10.9 mm
+  against 11.4). Open: a 5" 640 × 480 panel (RP2040 DVI/HDMI output, or another
+  interface), or the 3.5" with a smaller-than-real key layout. **The user decides.**
+
+### Key caps (the user, 2026-11-17)
+
+* Black caps, white legends on the top surface so they read unlit: printed with the
+  0.2 nozzle as on the glareshield, 2 layers of 0.12 mm white on top, clear PLA
+  below for the backlight.
+* The real backlight is amber; warm white LEDs are used, as on the glareshield
+  (amber LEDs come out dark orange). Accepted.
+
 ## Keyboard (not designed)
 
 * 74 keys (above) and 7 indicator LEDs. The user knows the layout's quirks: go
