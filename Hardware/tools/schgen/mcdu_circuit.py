@@ -21,7 +21,11 @@ SOCKET9 = "Connector_PinSocket_2.54mm:PinSocket_1x09_P2.54mm_Vertical"
 JACK = "Connector_BarrelJack:BarrelJack_CUI_PJ-102AH_Horizontal"
 SOD123 = "Diode_SMD:D_SOD-123"
 SMA = "Diode_SMD:D_SMA_Handsoldering"
-KEYSW = "Button_Switch_THT:SW_PUSH_6mm_H5mm"   # placeholder until the key switch is chosen
+# Keys 13-74: the RMP V5's 6 x 6 tactile (APEM MJTP1230, footprint copied from RMP V5
+# Libraries), under keys built like the RMP buttons (clear stem to the switch). Pads 1-2
+# are one side, 3-4 the other (on the RMP: signal on 1, GND on 3 and 4, 2 left open),
+# so the symbol is the 4-pin SW_MEC_5G (1, 2 = A; 3, 4 = B).
+KEYSW = "MCDU:Switch_Tactile_THT_6x6mm_MJTP1230"
 # LSKs: the glareshield's small-Korry tactile, 6 x 3.5 mm body, pads 6.5 mm apart along
 # the key's width: 3.5 mm of a 7.04 mm LSK pitch, easy to hand solder (the user, 2026-11-17).
 LSKSW = "Button_Switch_THT:SW_PUSH_1P1T_6x3.5mm_H4.3_APEM_MJTP1243"
@@ -121,15 +125,19 @@ g.write(OUT, TITLE, paper="A2")
 # Keys: key n (manual number 1..74) at row (n-1)//10, column (n-1)%10.
 g.start_sub(su_keys, set(pins_keys))
 text("KEY MATRIX — 74 keys, 8 rows x 10 columns, key n (WinCtrl manual number) at ROW (n-1)//10, COL (n-1)%10", 15, 18)
-text("Column (74HC595, active high) → switch → 1N4148W → row (10k pull-down). LSKs (SW1-SW12): APEM MJTP1243 as the glareshield's small Korry; other keys: 6 x 6 placeholder.", 15, 23, 1.5)
+text("Column (74HC595, active high) → switch → 1N4148W → row (10k pull-down). LSKs (SW1-SW12): APEM MJTP1243 as the glareshield's small Korry; SW13-SW74: 6 x 6 MJTP1230 as the RMP V5.", 15, 23, 1.5)
 for n, name in enumerate(KEYS, start=1):
     r, c = divmod(n - 1, NCOL)
-    x, y = 25 + c * 55, 45 + r * 45
-    lsk = name.startswith("LSK")
-    place("Switch:SW_Push", f"SW{n}", name, LSKSW if lsk else KEYSW, x, y, {"1": f"COL{c}", "2": f"K{n}"},
-          desc=f"MCDU key {n}: {name}" + (" (APEM MJTP1243, as the small Korry)" if lsk else ""))
-    place("Device:D", f"D{n}", "1N4148W", SOD123, x + 25, y, {"2": f"K{n}", "1": f"ROW{r}"})
-g.write(OUT.replace(OUT.split("/")[-1], "keys.kicad_sch"), TITLE + " — keys", paper="A2", sub=True)
+    x, y = 25 + c * 75, 45 + r * 45
+    if name.startswith("LSK"):
+        place("Switch:SW_Push", f"SW{n}", name, LSKSW, x, y, {"1": f"COL{c}", "2": f"K{n}"},
+              desc=f"MCDU key {n}: {name} (APEM MJTP1243, as the small Korry)")
+    else:
+        place("Switch:SW_MEC_5G", f"SW{n}", name, KEYSW, x, y,
+              {"1": f"COL{c}", "2": f"COL{c}", "3": f"K{n}", "4": f"K{n}"},
+              desc=f"MCDU key {n}: {name} (6 x 6 APEM MJTP1230, as the RMP V5 buttons)")
+    place("Device:D", f"D{n}", "1N4148W", SOD123, x + 33, y, {"2": f"K{n}", "1": f"ROW{r}"})
+g.write(OUT.replace(OUT.split("/")[-1], "keys.kicad_sch"), TITLE + " — keys", paper="A1", sub=True)
 
 # Backlight: provisional, one warm white LED per key, strings of 3.
 g.start_sub(su_bl, {"+12V_BL", "BL_RET"})

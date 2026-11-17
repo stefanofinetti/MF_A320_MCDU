@@ -412,6 +412,31 @@ like the original, no 16:9):
   current to measure). The 3.5" stays for the bench test of the Pico, the link and
   the bridge.
 
+### Keys built like the RMP V5 buttons (the user, 2026-11-17)
+
+The square and round keys (13–74) copy the RMP V5 button, read (not saved) from
+`D:\MobiFlight\RMP V5\3D FIles\RMP_Button.FCStd`, VHF1 button (12.5 × 8 mm cap):
+
+| Part | Material | Shape (RMP numbers, Z = 0 at the cap's base) |
+|---|---|---|
+| Transparent block | clear PLA | cap 12.5 × 8 (R0.5) from Z 0 to 4.2; base to −0.5; **flange 14.5 × 10 (R1.5) from −1 to −0.5**, the stop under the panel; **stem Ø6 from −1 to −6, then Ø4.5 to −12**, which presses the tactile |
+| Upper layer | legend layer (black + white, multi-material) | 1.6 mm, Z 4.2 to 5.8, same outline as the cap |
+| Casing | black | 0.5 mm wall round the cap (outside 13.5 × 9) from Z 0 to 6, with a 0.5 mm lip to 14.5 × 10 at −0.5: stops light leaking sideways |
+
+* The clear stem and flange carry the backlight up into the cap, so the LEDs sit on
+  the board round each stem (the RMP has them on a separate LED board, 0805 LEDs).
+* **Switch: APEM MJTP1230 6 × 6 THT**, the RMP's, footprint
+  `MCDU:Switch_Tactile_THT_6x6mm_MJTP1230` (copied from RMP V5 `Libraries`, with its
+  3D model `1825910-6.STEP`). Pads 1 (0, 0) and 2 (6.5, 0) are one side, 3 (0, 4.5)
+  and 4 (6.5, 4.5) the other; the RMP wires signal on 1, GND on 3 and 4. Schematic
+  symbol `Switch:SW_MEC_5G` (1, 2 = A; 3, 4 = B): column on 1 and 2, the key's diode
+  on 3 and 4.
+* It fits every key: letters 13.7 mm pitch, numbers 13.6, function keys 17.3 × 11.3.
+  BRT / DIM (two halves of one key about 9 × 15.5) take two switches about 7.75 mm
+  apart: 1.75 mm between bodies, to check at layout.
+* The MCDU keys are 9.7 × 10 (letters), Ø9.5 (numbers), 14.3 × 10 (function): the
+  RMP button is scaled to each, keeping the stem, flange step and wall thicknesses.
+
 ### Key caps (the user, 2026-11-17)
 
 * Black caps, white legends on the top surface so they read unlit: printed with the
@@ -473,8 +498,9 @@ python mcdu_circuit.py ../../MCDU_Main/MCDU_Main.kicad_sch ../../Libraries/MCDU.
   layout to fix in the firmware.
 * **AGND (Pico pin 33) left open:** no ADC is used, and the KiCad symbol makes AGND
   and GND two power outputs that ERC refuses to join.
-* **Placeholders:** the key switch footprint of keys 13–74 (6 × 6 tactile; the LSKs
-  have their MJTP1243), the indicator LED
+* **Switches:** LSKs on APEM MJTP1243, keys 13–74 on APEM MJTP1230 6 × 6 (see *Keys
+  built like the RMP V5 buttons*). Keys sheet on A1 since 2026-11-17.
+* **Placeholders:** the indicator LED
   colours, and the backlight (25 strings of 3 warm white LEDs, one per key, as the
   glareshield) until the keys are designed.
 
