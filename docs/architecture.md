@@ -20,6 +20,24 @@ differ, and the summary at the top is kept current.
   Python program on the PC reads the Fenix and feeds the Pico over USB serial.
 * Everything is hand soldered: generous spacing, no fine-pitch parts.
 
+## Requirements (the user, 2026-11-17)
+
+1. **No flying leads.** The Pico is soldered flat by its castellations on a PCB, which
+   also carries the backlight and the keyboard connections.
+   * **The Pico sits behind the display**, its USB connector towards the top of the
+     MCDU case, so the cable leaves through the top wall with no extra parts. The
+     Pico is 51 × 21 mm; the display module 59.15 × 94.84 mm, so it fits in the
+     module's shadow. Clearance between the two to be checked against the display's
+     back (FPC connectors, header, parts) once the module is measured.
+   * **A 12 V barrel jack next to the Pico** feeds the backlight line (key legends),
+     with all the headroom it needs, like the glareshield's 12 V strings.
+   * Following the glareshield rules (not yet confirmed for the MCDU): the Pico and
+     the display run from USB 5 V; the 12 V side feeds only the LEDs; the two share
+     GND only, nothing can back-feed VBUS.
+   * Backlight dimming: PWM from a Pico pin on a MOSFET. The MCDU is on the pedestal,
+     so the level most likely follows `L:N_PED_LIGHTING_PEDESTAL`, as on the RMP.
+     How it reaches the Pico (bridge or MobiFlight) is open.
+
 ## Block diagram
 
 ```
@@ -251,4 +269,6 @@ first real screens against the iPad.
 | GraphQL schema: key variable names, MCDU brightness variable | with the sim running |
 | Bridge with the Pico (demo pages on the panel), then with the Fenix running | Stefano, 2026-11-18 |
 | Keyboard: key count, matrix, board | together |
+| Key backlight: LED type and colour, strings on 12 V, dimming source (`N_PED_LIGHTING_PEDESTAL`?) | together |
+| One board (display + Pico + keys) or two (display/Pico board + key board)? | Stefano |
 | Case and bezel: after the module is measured | together |
