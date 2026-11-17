@@ -112,8 +112,20 @@ the drawing is a seller's, not a datasheet.
 | Header | 9 pins, 2.54 mm, 20.32 mm span, short edge |
 | Back | 8080 16-bit and 8-bit FPC connectors, IM0–IM2 resistor jumpers (set to SPI) |
 
-* **Header pin names: read them on the board.** The photo is not legible; the usual
-  set is GND, VCC, SCL, SDA, RST, DC, CS, BL, SDO (MISO, not used).
+* **Header pins, read on the board by the user (2026-11-17).** Display held in
+  portrait as in the seller's picture, left to right, pin 1 to pin 9:
+
+  | Pin | Name | Use |
+  |---|---|---|
+  | 1 | GND | ground |
+  | 2 | VCC | supply, through the on-board regulator |
+  | 3 | SCL | SPI clock |
+  | 4 | SDA | SPI data in (MOSI) |
+  | 5 | RST | reset |
+  | 6 | DC | data / command |
+  | 7 | CS | chip select |
+  | 8 | BL | backlight |
+  | 9 | SDA-O | SPI data out (MISO), not connected |
 * Controller: 320 × 480 is beyond the ST7789V (240 × 320), so ST7796S as listed.
   Confirmed only when the panel shows the start-up page.
 * Landscape active area 73.44 × 48.96 mm, aspect 3:2, a little wider and lower than
@@ -161,25 +173,36 @@ the drawing is a seller's, not a datasheet.
 GP2/GP3 are an SPI0 pair on both the Pico and the RP2040-Zero, so the same wiring
 works on either.
 
-| GPIO | Pico pin | Display | Notes |
+| GPIO | Pico pin | Display pin | Notes |
 |---|---|---|---|
-| GP2 | 4 | SCL / SCK | SPI0 SCK |
-| GP3 | 5 | SDA / SDI / MOSI | SPI0 TX |
-| GP5 | 7 | CS | |
-| GP6 | 9 | DC / RS | |
-| GP7 | 10 | RST | |
-| GP8 | 11 | BL / LED | PWM 20 kHz; via a transistor if the module does not switch the backlight itself |
-| GND | 3, 8 | GND | |
-| 3V3(OUT) or VBUS | 36 / 40 | VCC | which one depends on the module, see *Supply* |
+| GND | 3 (or 8) | 1 GND | |
+| VBUS 5 V | 40 | 2 VCC | through the module's regulator, see *Supply* |
+| GP2 | 4 | 3 SCL | SPI0 SCK |
+| GP3 | 5 | 4 SDA | SPI0 TX |
+| GP7 | 10 | 5 RST | |
+| GP6 | 9 | 6 DC | |
+| GP5 | 7 | 7 CS | |
+| GP8 | 11 | 8 BL | PWM 20 kHz; only after the BL current test in *Supply* |
+| — | — | 9 SDA-O | not connected |
 
 Free for the keyboard: GP0, GP1, GP4, GP9–GP22, GP26–GP28 (20 pins).
 
-## Supply (open)
+## Supply (2026-11-17)
 
-* Check on the module whether VCC goes through an on-board 3.3 V regulator (a SOT-23
-  near the header). With a regulator, feed it from VBUS (5 V); without, from the
-  Pico's 3V3(OUT), which gives 300 mA.
-* Backlight current: measure. A 3.5" panel usually takes 60–120 mA.
+* **The module has an on-board regulator** (the user, by eye): a 3-pin SOT-23 (one
+  leg on one side, two on the other) with capacitors around it. These modules
+  usually carry a 662K (XC6206, 3.3 V LDO, 6 V max in).
+  * **To confirm: the marking.** A SOT-23 is also the package of a small transistor
+    (e.g. J3Y = S8050): with capacitors around it, it is most likely the regulator.
+  * If it is a 3.3 V LDO: **VCC from the Pico's VBUS (5 V, pin 40)**; the panel logic
+    stays at 3.3 V, so the Pico's signals drive it directly.
+  * Without a regulator VCC would go on 3V3(OUT) (pin 36, 300 mA max).
+* **Backlight switch: unknown.** A second SOT-23 on the BL line means a transistor
+  on the module, and GP8 can drive BL directly. Test before wiring BL to GP8: power
+  the module, put a multimeter (mA) between BL and 3V3. Under about 5 mA there is a
+  transistor; tens of mA means BL feeds the LEDs and GP8 needs a transistor of ours
+  (an RP2040 pin gives about 12 mA at most).
+* Backlight current at full brightness: measure. A 3.5" panel usually takes 60–120 mA.
 
 ## Bridge (2026-11-17)
 
@@ -223,7 +246,7 @@ first real screens against the iPad.
 
 | Item | Who |
 |---|---|
-| Header pin names, regulator on VCC, backlight switch: read on the module | Stefano |
+| ~~Header pin names~~ done 2026-11-17. Regulator marking, BL current test (see *Supply*) | Stefano |
 | First power-on: start-up page, MADCTL / inversion / colour order | Stefano, 2026-11-18 |
 | Mounting hole centres and real outline of the display module | Stefano |
 | GraphQL schema: key variable names, MCDU brightness variable | with the sim running |

@@ -21,23 +21,30 @@ The firmware is built (`Software/firmware`), but it has never run on hardware. T
 step checks the panel, the wiring and the firmware settings before anything is drawn
 around them.
 
-- [ ] **Read the header pin names** on the display board and write them in
-  `architecture.md` (*Display*). Look also for a small 3.3 V regulator (SOT-23,
-  3 or 5 pins) near the header, and for a transistor on the BL line.
-- [ ] **Wire it** (Pico pin numbers are the physical pins, counted from pin 1 by the
-  USB connector, down the left side):
+- [x] **Header pin names** read on the board (2026-11-17), see `architecture.md`,
+  *Display*. A regulator is there by eye (3-pin SOT-23 with capacitors).
+- [ ] **Read the marking on the regulator** (662K expected). If it turns out to be a
+  transistor (e.g. J3Y), VCC goes on Pico pin 36 (3V3 OUT) instead of 40.
+- [ ] **BL current test**, before wiring BL to the Pico: GND and VCC wired as below,
+  multimeter on mA between display pin 8 (BL) and Pico pin 36 (3V3 OUT). The panel
+  lights up white. Under about 5 mA: the module has its own transistor, wire BL to
+  GP8. Tens of mA: leave BL on 3V3 for the test and note it; GP8 will need a
+  transistor of ours.
+- [ ] **Wire it.** Display pins as the board is held in portrait, header at the
+  top, pin 1 on the left. Pico pins are the physical ones: pin 1 next to the USB
+  connector, down the left side, pin 40 opposite pin 1.
 
-  | Display | Pico pin | GPIO |
-  |---|---|---|
-  | GND | 3 (or 8) | GND |
-  | VCC | 40 (VBUS, 5 V) **if the module has a regulator**, otherwise 36 (3V3 OUT) | |
-  | SCL / SCK | 4 | GP2 |
-  | SDA / SDI | 5 | GP3 |
-  | CS | 7 | GP5 |
-  | DC / RS | 9 | GP6 |
-  | RST | 10 | GP7 |
-  | BL / LED | 11 | GP8 |
-  | SDO / MISO | not connected | |
+  | Display pin | Name | Pico pin | GPIO |
+  |---|---|---|---|
+  | 1 | GND | 3 (or 8) | GND |
+  | 2 | VCC | 40 | VBUS 5 V |
+  | 3 | SCL | 4 | GP2 |
+  | 4 | SDA | 5 | GP3 |
+  | 5 | RST | 10 | GP7 |
+  | 6 | DC | 9 | GP6 |
+  | 7 | CS | 7 | GP5 |
+  | 8 | BL | 11 | GP8 (after the BL test) |
+  | 9 | SDA-O | not connected | |
 
 - [ ] **Flash the firmware:** hold BOOTSEL, plug the USB cable, and copy
   `Software/firmware/.pio/build/pico/firmware.uf2` onto the `RPI-RP2` drive. The
