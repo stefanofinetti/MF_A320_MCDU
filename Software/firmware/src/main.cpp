@@ -11,9 +11,21 @@
 static_assert(MCDU_COLS * FONT_CELL_W <= st7796::WIDTH, "grid wider than the panel");
 static_assert(MCDU_ROWS * FONT_CELL_H <= st7796::HEIGHT, "grid taller than the panel");
 
-// Grid centred on the panel: 480 x 308 px used, 6 px black band top and bottom.
+// Columns fill the 480 px width. Rows are not evenly spaced: the six label/data pairs
+// that face the line select keys are spread as far apart as the panel allows, 46 px
+// (7.04 mm) per pair, so the LSKs can sit as close to their real 11.4 mm pitch as a
+// 3.5" panel gets (docs/architecture.md, "LSK pitch on the 3.5" panel"):
+//   row 0 title y 0 | label k at 22 + 46k, data k at 46 + 46k (k = 0..5) | row 13 at 298
 static constexpr uint16_t GRID_X0 = (st7796::WIDTH - MCDU_COLS * FONT_CELL_W) / 2;
-static constexpr uint16_t GRID_Y0 = (st7796::HEIGHT - MCDU_ROWS * FONT_CELL_H) / 2;
+static constexpr uint16_t LSK_PAIR_PX = 46;
+static_assert(2 * FONT_CELL_H + 6 * LSK_PAIR_PX <= st7796::HEIGHT, "rows do not fit");
+
+static uint16_t rowY(int row) {
+  if (row == 0) return 0;
+  if (row == MCDU_ROWS - 1) return st7796::HEIGHT - FONT_CELL_H;
+  const int k = (row - 1) / 2;  // pair 0..5
+  return FONT_CELL_H + k * LSK_PAIR_PX + ((row - 1) % 2 ? LSK_PAIR_PX - FONT_CELL_H : 0);
+}
 
 // Airbus MCDU colours, indexed by McduColour.
 static const uint8_t kPalette[8][3] = {
@@ -74,7 +86,7 @@ static void drawCell(int index) {
     }
   }
   const int row = index / MCDU_COLS, col = index % MCDU_COLS;
-  st7796::pushBlock(GRID_X0 + col * FONT_CELL_W, GRID_Y0 + row * FONT_CELL_H, FONT_CELL_W,
+  st7796::pushBlock(GRID_X0 + col * FONT_CELL_W, rowY(row), FONT_CELL_W,
                     FONT_CELL_H, pixels);
   shown[index * 2] = wanted[index * 2];
   shown[index * 2 + 1] = attr;

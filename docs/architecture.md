@@ -190,8 +190,8 @@ the drawing is a seller's, not a datasheet.
 
 ### Character grid
 
-* 24 columns × 14 rows, cells **20 × 22 px**, grid 480 × 308 px centred: 6 px black
-  band top and bottom.
+* 24 columns × 14 rows, cells **20 × 22 px**, columns edge to edge across 480 px.
+  Rows: see *LSK pitch on the 3.5" panel* (uneven since 2026-11-17).
 * Colours (RGB): white 255/255/255, cyan 0/215/255, green 30/255/30, amber 255/165/0,
   magenta 255/70/255, yellow 255/255/0, red 255/40/40, grey 150/150/150. Tune on the
   real panel.
@@ -351,8 +351,33 @@ table above for those until they are measured properly.
   span 35 mm against the LSKs' 57 mm.
 * So with real-size keys a real-size MCDU needs a screen about 80 mm tall for the 14
   rows, i.e. a 5" 4:3 panel (101.6 × 76.2 mm: rows 5.4 mm apart, LSK pairs 10.9 mm
-  against 11.4). Open: a 5" 640 × 480 panel (RP2040 DVI/HDMI output, or another
-  interface), or the 3.5" with a smaller-than-real key layout. **The user decides.**
+  against 11.4). **Decided 2026-11-17: keep the 3.5" and close up the LSKs** (next
+  section).
+
+### LSK pitch on the 3.5" panel (the user's choice, 2026-11-17)
+
+The user keeps the 3.5" panel (he knew it was smaller, and a 5" 4:3 with the same
+features may not exist) and asks for the LSKs as close together as needed to stay in
+line with the rows.
+
+* **Rows are no longer evenly spaced.** The firmware (`rowY()`) and the bridge's
+  preview (`row_y()`) place: title row at y 0; label k at 22 + 46k and data k at
+  46 + 46k px (k = 0..5); scratchpad at 298. The six pairs take the whole height
+  between title and scratchpad: **46 px = 7.04 mm per pair, the most a 320 px panel
+  allows** with 22 px rows (22 + 6 × 46 + 22 = 320). Even spacing gave 6.7 mm.
+* **Data row k (LSK k) centre: 57 + 46k px = 8.72 + 7.04k mm from the top of the
+  active area** (0.153 mm/px). The active area's position on the module is still to
+  measure; the LSK column is placed from it.
+* **LSKs at 7.04 mm pitch** instead of 11.4: caps about 5 mm tall (about 2 mm
+  between them), the real 8 mm width. A 6 × 6 mm tactile fits under each at that
+  pitch with 1 mm between bodies; a smaller switch gives more room. The tick bars
+  between key and screen stay.
+* The screen window shrinks to the panel (about 75 × 51 mm, with the rows edge to
+  edge); the rest of the MCDU (keypad, function keys, outline) stays real size, so
+  the area round the screen gets a wider bezel.
+* Alternative, not checked: a 4.0" 480 × 320 ST7796S SPI module (same controller,
+  same firmware, active area about 84 × 56 mm if it matches the usual ones) would
+  give 8.0 mm per pair.
 
 ### Key caps (the user, 2026-11-17)
 
@@ -425,7 +450,7 @@ python mcdu_circuit.py ../../MCDU_Main/MCDU_Main.kicad_sch ../../Libraries/MCDU.
 |---|---|
 | ~~Header pin names, regulator marking~~ done 2026-11-17. BL current test (see *Supply*) | Stefano |
 | First power-on: start-up page, MADCTL / inversion / colour order | Stefano, 2026-11-18 |
-| Mounting hole centres and real outline of the display module | Stefano |
+| Mounting hole centres, real outline of the display module, and where the active area sits on it (places the LSK column) | Stefano |
 | GraphQL schema: key variable names, MCDU brightness variable | with the sim running |
 | Bridge with the Pico (demo pages on the panel), then with the Fenix running | Stefano, 2026-11-18 |
 | Keyboard: key count, matrix, board | together |

@@ -200,6 +200,17 @@ PALETTE = [(255, 255, 255), (0, 215, 255), (30, 255, 30), (255, 165, 0),
            (255, 70, 255), (255, 255, 0), (255, 40, 40), (150, 150, 150)]
 CELL_W, CELL_H, FONT_FIRST, FONT_LAST = 20, 22, 0x20, 0x86
 GLYPH_BYTES = CELL_W * CELL_H // 4
+LSK_PAIR_PX = 46
+
+
+def row_y(row):
+    """Same row placement as the firmware's rowY(): label/data pairs 46 px apart."""
+    if row == 0:
+        return 0
+    if row == ROWS - 1:
+        return 320 - CELL_H
+    k = (row - 1) // 2
+    return CELL_H + k * LSK_PAIR_PX + (LSK_PAIR_PX - CELL_H if (row - 1) % 2 else 0)
 
 
 class Preview:
@@ -216,7 +227,6 @@ class Preview:
     def draw(self, grid):
         img = self.Image.new("RGB", (480, 320), (0, 0, 0))
         px = img.load()
-        y0 = (320 - ROWS * CELL_H) // 2
         for i, (code, attr) in enumerate(grid):
             if not FONT_FIRST <= code <= FONT_LAST:
                 code = ord("?")
@@ -228,7 +238,7 @@ class Preview:
             for p in range(CELL_W * CELL_H):
                 level = (glyph[base + p // 4] >> (6 - 2 * (p % 4))) & 0x03
                 k = (3 - level) if inverse else level
-                px[col * CELL_W + p % CELL_W, y0 + row * CELL_H + p // CELL_W] = \
+                px[col * CELL_W + p % CELL_W, row_y(row) + p // CELL_W] = \
                     tuple(c * k // 3 for c in colour)
         img.save(self.path)
 
