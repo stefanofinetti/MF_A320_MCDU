@@ -11,6 +11,15 @@ __pycache__/
 Software/tools/demo_*.png
 *.preview.png
 
+# KiCad
+Hardware/**/*-backups/
+Hardware/**/fp-info-cache
+Hardware/**/*.kicad_prl
+Hardware/**/erc.rpt
+Hardware/**/*.pdf
+Hardware/**/#auto_saved_files#
+__pycache__/
+
 # OS
 .DS_Store
 Thumbs.db
