@@ -17,6 +17,17 @@ Once a case or bezel exists: check the complete unit, with everything in it (dis
 module, Pico, keyboard board, cables, plugs, screws), and give the user the clearance
 table with numbers before calling any printed part ready to print.
 
+## FreeCAD modelling rules (the user, 2026-11-17)
+
+1. **Parts needed in more than one copy (keys, buttons) are driven by a Spreadsheet
+   (parameter sheet).** Every size of the part is a named cell; each copy reads its
+   own row or its own sheet, so one change updates every copy.
+2. **Every solid is a PartDesign Body built from sketches, inside an App::Part.**
+   No primitives (Part Box, Cylinder…) and no Part booleans.
+3. **Every new element is left with only its Body's Tip visible**; sketches,
+   intermediate features and binders hidden.
+4. Ask before writing any `.FCStd`; GUI runs pop a Save As: say "ORA PREMO" and wait.
+
 ## Standing conventions
 
 * Fenix A320 in MSFS 2024 only. No WinWing / WinCtrl hardware: never plan around it.
