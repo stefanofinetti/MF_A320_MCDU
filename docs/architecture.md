@@ -118,7 +118,7 @@ the drawing is a seller's, not a datasheet.
   | Pin | Name | Use |
   |---|---|---|
   | 1 | GND | ground |
-  | 2 | VCC | supply, through the on-board regulator |
+  | 2 | VCC | supply, 5 V, through the on-board 6206 3.3 V LDO |
   | 3 | SCL | SPI clock |
   | 4 | SDA | SPI data in (MOSI) |
   | 5 | RST | reset |
@@ -189,19 +189,18 @@ Free for the keyboard: GP0, GP1, GP4, GP9–GP22, GP26–GP28 (20 pins).
 
 ## Supply (2026-11-17)
 
-* **The module has an on-board regulator** (the user, by eye): a 3-pin SOT-23 (one
-  leg on one side, two on the other) with capacitors around it. These modules
-  usually carry a 662K (XC6206, 3.3 V LDO, 6 V max in).
-  * **To confirm: the marking.** A SOT-23 is also the package of a small transistor
-    (e.g. J3Y = S8050): with capacitors around it, it is most likely the regulator.
-  * If it is a 3.3 V LDO: **VCC from the Pico's VBUS (5 V, pin 40)**; the panel logic
-    stays at 3.3 V, so the Pico's signals drive it directly.
-  * Without a regulator VCC would go on 3V3(OUT) (pin 36, 300 mA max).
-* **Backlight switch: unknown.** A second SOT-23 on the BL line means a transistor
-  on the module, and GP8 can drive BL directly. Test before wiring BL to GP8: power
-  the module, put a multimeter (mA) between BL and 3V3. Under about 5 mA there is a
-  transistor; tens of mA means BL feeds the LEDs and GP8 needs a transistor of ours
-  (an RP2040 pin gives about 12 mA at most).
+* **Regulator: marked "6206 3.3 U 2251"** (read by the user, 2026-11-17), in a
+  SOT-89 (wide tab on one side, three legs on the other). A 6206-family 3.3 V LDO
+  (XC6206 type): 6 V max in, low dropout (about 0.25 V), about 200 mA out.
+  * **VCC from the Pico's VBUS (5 V, pin 40).** The panel logic is at 3.3 V, so the
+    Pico's signals drive it directly.
+  * About 200 mA for the whole module: check the backlight current against it (below).
+* **Backlight: an SOT-23 marked "Y1"** near it, which may go to BL (the trace was not
+  followed). Y1 is the usual marking of the SS8050 NPN transistor, so BL most likely
+  only drives its base and GP8 can drive BL directly. Confirmed by the bench test:
+  power the module, multimeter (mA) between BL and 3V3. A few mA = transistor, wire
+  BL to GP8; tens of mA = BL feeds the LEDs, and GP8 needs a transistor of ours (an
+  RP2040 pin gives about 12 mA at most).
 * Backlight current at full brightness: measure. A 3.5" panel usually takes 60–120 mA.
 
 ## Bridge (2026-11-17)
@@ -246,7 +245,7 @@ first real screens against the iPad.
 
 | Item | Who |
 |---|---|
-| ~~Header pin names~~ done 2026-11-17. Regulator marking, BL current test (see *Supply*) | Stefano |
+| ~~Header pin names, regulator marking~~ done 2026-11-17. BL current test (see *Supply*) | Stefano |
 | First power-on: start-up page, MADCTL / inversion / colour order | Stefano, 2026-11-18 |
 | Mounting hole centres and real outline of the display module | Stefano |
 | GraphQL schema: key variable names, MCDU brightness variable | with the sim running |

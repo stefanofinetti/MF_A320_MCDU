@@ -22,14 +22,16 @@ step checks the panel, the wiring and the firmware settings before anything is d
 around them.
 
 - [x] **Header pin names** read on the board (2026-11-17), see `architecture.md`,
-  *Display*. A regulator is there by eye (3-pin SOT-23 with capacitors).
-- [ ] **Read the marking on the regulator** (662K expected). If it turns out to be a
-  transistor (e.g. J3Y), VCC goes on Pico pin 36 (3V3 OUT) instead of 40.
+  *Display*.
+- [x] **Regulator:** "6206 3.3", a 3.3 V LDO, so VCC takes 5 V (2026-11-17). A
+  transistor marked Y1 (SS8050) sits near it, probably on BL.
 - [ ] **BL current test**, before wiring BL to the Pico: GND and VCC wired as below,
   multimeter on mA between display pin 8 (BL) and Pico pin 36 (3V3 OUT). The panel
-  lights up white. Under about 5 mA: the module has its own transistor, wire BL to
+  lights up white. A few mA: the Y1 transistor drives the backlight, wire BL to
   GP8. Tens of mA: leave BL on 3V3 for the test and note it; GP8 will need a
   transistor of ours.
+- [ ] Note the module's total current from VBUS with the backlight on: the 6206 gives
+  about 200 mA.
 - [ ] **Wire it.** Display pins as the board is held in portrait, header at the
   top, pin 1 on the left. Pico pins are the physical ones: pin 1 next to the USB
   connector, down the left side, pin 40 opposite pin 1.
