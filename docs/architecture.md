@@ -29,6 +29,10 @@ differ, and the summary at the top is kept current.
      Pico is 51 × 21 mm; the display module 59.15 × 94.84 mm, so it fits in the
      module's shadow. Clearance between the two to be checked against the display's
      back (FPC connectors, header, parts) once the module is measured.
+   * **The Pico's underside is flat** (the user), except for the micro-USB connector's
+     soldered shell legs: the board needs a slot or keep-out under them, and no
+     copper under the Pico's bottom test pads. Start from Raspberry Pi's castellated
+     footprint.
    * **A 12 V barrel jack next to the Pico** feeds the backlight line (key legends),
      with all the headroom it needs, like the glareshield's 12 V strings.
    * Following the glareshield rules (not yet confirmed for the MCDU): the Pico and
@@ -281,13 +285,45 @@ first real screens against the iPad.
 * `--madctl`, `--invert`, `--backlight`: first power-on tuning.
 * Shows a status page on the panel when the Fenix is not reachable.
 
+## Reference: WinCtrl MCDU-32 manual (2026-11-17)
+
+`MCDU-32-User Manual V1.0` (WinCtrl, 2024-11), supplied by the user. Its drawings are
+vector, so positions can be measured in the PDF (PyMuPDF `get_drawings`).
+
+* **Outline 146 × 228 mm**, 28.5 mm deep (front plate to back). 146 mm = 5.75", the
+  ARINC pedestal width.
+* Back mounting: 6 × Ø5.1 holes, 136.0 mm apart across, rows 105.0 and 95.0 mm apart.
+* Key travel: line select keys 1.0 mm at 5 N ± 1.5; keypad 1.3 mm at 5.5 N ± 1.5.
+* **74 keys** (manual numbering, page 10):
+
+  | # | Keys |
+  |---|---|
+  | 1–6, 7–12 | line select keys, left 1L–6L and right 1R–6R |
+  | 13–18 | DIR, PROG, PERF, INIT, DATA, blank |
+  | 19, 26 | BRT, DIM (stacked, right of the function rows) |
+  | 20–25 | F-PLN, RAD NAV, FUEL PRED, SEC F-PLN, ATC COMM, MCDU MENU |
+  | 27, 28 | AIRPORT, blank |
+  | 29–32 | slew ←, ↑, →, ↓ |
+  | 33–44 | 1–9, `.`, 0, `+/-` (round keys) |
+  | 45–74 | A–Z, `/`, SP, OVFY, CLR |
+
+* **Indicator lights:** FM1, IND, RDY, a blank one, FM2 above the screen; FAIL and FM
+  on the left of the keypad, MCDU MENU on the right. The WinCtrl unit also has a
+  light sensor above the screen (not needed here).
+* **Scale check needed:** the front view's outline measures 186 × 280 pt, an aspect
+  1.50 against 1.56 for 146 × 228, so the drawing is about 4 % off in one direction.
+  Check a few key pitches against a photo of a real MCDU or the user's measurements
+  before placing keys from it.
+
 ## Keyboard (not designed)
 
-* The real A320 MCDU has about 70 keys: 12 line select keys, the function keys,
-  A–Z, 0–9, `.`, `+/-`, `/`, SP, OVFY, CLR, the slew arrows, BRT/DIM. Count them on
-  the reference before the matrix.
-* GPIO budget: display 6, an 8 × 9 matrix 17 → 23 of the Pico's 26. Diodes on every
-  key.
+* 74 keys (above) and 7 indicator LEDs. The user knows the layout's quirks: go
+  through it with him.
+* GPIO budget: a plain matrix (9 × 9 = 18 pins) plus the display (6) and two PWMs
+  already makes 26, the Pico's whole set, with nothing left for the indicators.
+  **Proposal:** the matrix columns and the indicator LEDs on one shift-register
+  chain (74HC595 / TLC5927, 3 pins), the 8 rows on GPIO inputs: 11 pins for keys and
+  lights, 19 in all with the display and the two PWMs. Diodes on every key.
 * Two ways to the Fenix: through the bridge (GraphQL writes) or through MobiFlight
   like the other panels. Choose once the GraphQL key names are known.
 * The 2024 MCDU attempt (KiCad `MCDU_v1` on a Mega2560, EasyEDA exports
