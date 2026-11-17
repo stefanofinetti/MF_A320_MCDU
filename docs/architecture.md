@@ -351,8 +351,8 @@ table above for those until they are measured properly.
   span 35 mm against the LSKs' 57 mm.
 * So with real-size keys a real-size MCDU needs a screen about 80 mm tall for the 14
   rows, i.e. a 5" 4:3 panel (101.6 × 76.2 mm: rows 5.4 mm apart, LSK pairs 10.9 mm
-  against 11.4). **Decided 2026-11-17: keep the 3.5" and close up the LSKs** (next
-  section).
+  against 11.4). Decided first to keep the 3.5" and close up the LSKs (next
+  section), then, the same day, **a 5" 640 × 480 4:3 panel** (*Display choice*).
 
 ### LSK pitch on the 3.5" panel (the user's choice, 2026-11-17)
 
@@ -378,6 +378,29 @@ line with the rows.
 * Alternative, not checked: a 4.0" 480 × 320 ST7796S SPI module (same controller,
   same firmware, active area about 84 × 56 mm if it matches the usual ones) would
   give 8.0 mm per pair.
+
+### Display choice: 5" 640 × 480 4:3 (the user, 2026-11-17, supersedes the 3.5")
+
+"If I spend money I want the best result": the 4:3 like the original, no 16:9.
+
+* **Panel ZJ050NA-08C** (5", 640 × 480, 4:3, TN, replacement for the Innolux
+  AT050TN22), active area about 101.6 × 76.2 mm: the real MCDU window. Rows 5.4 mm
+  apart, label/data pairs 10.9 mm against the LSKs' 11.4: real-size keys and LSKs.
+  No 5" 640 × 480 IPS was found on AliExpress Italy.
+* Sold with an HDMI + VGA + AV controller board, on 12 V. **Check the variant when
+  ordering:** the listings sell "Only LCD", "Only board" and "LCD with board" at very
+  different prices (Yqwsyxl: board 23.09 €, LCD 26.99 €, both 47.99 €).
+* Kits found 2026-11-17 on it.aliexpress.com (IVA included, free shipping):
+  37.39 € (item 1005010665257175, one variant "lcd driver and LCD", 97.4 % seller),
+  44.31 € (1005012146613794, variant "LCD with board", 100 % seller), 47.99 €
+  (Yqwsyxl 1005001705777427, variant "LCD with board", 93.8 % seller).
+* **What changes:** the Pico drives the board's **VGA input** (PIO, 640 × 480,
+  2 bits per colour + H/V sync, about 8 pins, resistor DAC), text rendered on the
+  fly from the same grid and font scaled to the new cell size. The ST7796 driver,
+  the 9-pin socket and the 5 V display feed go; the bridge and protocol stay. The
+  controller board takes 12 V from our jack: F1 and the 12 V budget grow (board
+  current to measure). The 3.5" stays for the bench test of the Pico, the link and
+  the bridge.
 
 ### Key caps (the user, 2026-11-17)
 
