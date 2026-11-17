@@ -44,6 +44,27 @@ differ, and the summary at the top is kept current.
      The variable is not known yet: look for it in the GraphQL schema. If the Fenix
      does not expose it, the Pico handles BRT / DIM locally.
 
+3. **The MCDU is on only when the aircraft is powered** (batteries and/or external
+   power). Cold & dark, the display stays dark even when the unit is plugged in
+   (the user, 2026-11-17). Design, not implemented yet (after the first bench test,
+   so that test keeps its start-up page):
+   * **Power state from the Fenix.** Primary: an electrical variable read by the
+     bridge on the same GraphQL subscription (the MCDU's supply bus, or a battery /
+     external power state); the name is to be found in the schema. Fallback, if
+     none is exposed: an all-blank `mcdu1.display` counts as off.
+   * Off means backlight 0 and the grid cleared; on means the backlight goes back to
+     the BRT/DIM level and the grid is redrawn.
+   * **Nothing on the panel without the sim**: the bridge's status pages ("FENIX NOT
+     CONNECTED") move to the PC log only; the panel stays dark.
+   * **Dark when the bridge stops**: the bridge already pings every 5 s; the firmware
+     blanks the panel when no frame arrives for about 15 s (PC asleep, bridge closed,
+     sim quit).
+   * **Boot dark**: the firmware's start-up test page becomes a `config.h` option
+     (`BOOT_TEST_PAGE`, on for the bench, off once installed), and the bridge gets a
+     `--test` switch to show it on demand.
+   * The key backlight follows the pedestal lighting, which the Fenix already drops
+     to 0 cold & dark (to check, as for `N_FCU_LIGHTING`).
+
 ## Block diagram
 
 ```
@@ -277,5 +298,7 @@ first real screens against the iPad.
 | Keyboard: key count, matrix, board | together |
 | Key backlight: LED type and colour, strings on 12 V, dimming source (`N_PED_LIGHTING_PEDESTAL`?) | together |
 | Display brightness: the Fenix's MCDU1 BRT/DIM variable in the GraphQL schema | with the sim running |
+| Aircraft power state for requirement 3: a GraphQL variable, or the blank-screen fallback | with the sim running |
+| Implement requirement 3 (boot dark, link timeout, power state, status pages to the log) | Claude, after the bench test |
 | One board (display + Pico + keys) or two (display/Pico board + key board)? | Stefano |
 | Case and bezel: after the module is measured | together |
