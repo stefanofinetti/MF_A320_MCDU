@@ -369,9 +369,12 @@ line with the rows.
   active area** (0.153 mm/px). The active area's position on the module is still to
   measure; the LSK column is placed from it.
 * **LSKs at 7.04 mm pitch** instead of 11.4: caps about 5 mm tall (about 2 mm
-  between them), the real 8 mm width. A 6 × 6 mm tactile fits under each at that
-  pitch with 1 mm between bodies; a smaller switch gives more room. The tick bars
-  between key and screen stay.
+  between them), the real 8 mm width. The tick bars between key and screen stay.
+* **LSK switch: APEM MJTP1243** (the user, 2026-11-17), the tactile under the
+  glareshield's small Korry: `Button_Switch_THT:SW_PUSH_1P1T_6x3.5mm_H4.3_APEM_MJTP1243`,
+  body 6 × 3.5 mm, through-hole pads 6.5 mm apart. Laid with the pads along the key's
+  width, it takes 3.5 mm of the 7.04 mm pitch: easy to hand solder. In the schematic
+  since 2026-11-17 (SW1–SW12).
 * The screen window shrinks to the panel (about 75 × 51 mm, with the rows edge to
   edge); the rest of the MCDU (keypad, function keys, outline) stays real size, so
   the area round the screen gets a wider bezel.
@@ -470,7 +473,8 @@ python mcdu_circuit.py ../../MCDU_Main/MCDU_Main.kicad_sch ../../Libraries/MCDU.
   layout to fix in the firmware.
 * **AGND (Pico pin 33) left open:** no ADC is used, and the KiCad symbol makes AGND
   and GND two power outputs that ERC refuses to join.
-* **Placeholders:** the key switch footprint (6 × 6 tactile), the indicator LED
+* **Placeholders:** the key switch footprint of keys 13–74 (6 × 6 tactile; the LSKs
+  have their MJTP1243), the indicator LED
   colours, and the backlight (25 strings of 3 warm white LEDs, one per key, as the
   glareshield) until the keys are designed.
 
