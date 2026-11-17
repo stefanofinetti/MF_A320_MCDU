@@ -34,9 +34,15 @@ differ, and the summary at the top is kept current.
    * Following the glareshield rules (not yet confirmed for the MCDU): the Pico and
      the display run from USB 5 V; the 12 V side feeds only the LEDs; the two share
      GND only, nothing can back-feed VBUS.
-   * Backlight dimming: PWM from a Pico pin on a MOSFET. The MCDU is on the pedestal,
-     so the level most likely follows `L:N_PED_LIGHTING_PEDESTAL`, as on the RMP.
-     How it reaches the Pico (bridge or MobiFlight) is open.
+2. **Two separate brightness controls**, as on the real MCDU (the user, 2026-11-17):
+   * **Key backlight** (12 V): the pedestal integral lighting. PWM from a Pico pin on
+     a MOSFET, following the pedestal level, most likely `L:N_PED_LIGHTING_PEDESTAL`
+     as on the RMP. How it reaches the Pico (bridge or MobiFlight) is open.
+   * **Display brightness**: the MCDU's own BRT / DIM keys. The physical keys go to
+     the Fenix like every other key, and the panel backlight (BL, GP8 PWM) follows
+     the Fenix's MCDU brightness value, so the sim and the hardware always agree.
+     The variable is not known yet: look for it in the GraphQL schema. If the Fenix
+     does not expose it, the Pico handles BRT / DIM locally.
 
 ## Block diagram
 
@@ -270,5 +276,6 @@ first real screens against the iPad.
 | Bridge with the Pico (demo pages on the panel), then with the Fenix running | Stefano, 2026-11-18 |
 | Keyboard: key count, matrix, board | together |
 | Key backlight: LED type and colour, strings on 12 V, dimming source (`N_PED_LIGHTING_PEDESTAL`?) | together |
+| Display brightness: the Fenix's MCDU1 BRT/DIM variable in the GraphQL schema | with the sim running |
 | One board (display + Pico + keys) or two (display/Pico board + key board)? | Stefano |
 | Case and bezel: after the module is measured | together |
