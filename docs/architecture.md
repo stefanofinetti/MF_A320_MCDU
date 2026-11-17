@@ -379,9 +379,16 @@ line with the rows.
   same firmware, active area about 84 × 56 mm if it matches the usual ones) would
   give 8.0 mm per pair.
 
-### Display choice: 5" 640 × 480 4:3 (the user, 2026-11-17, supersedes the 3.5")
+### Display choice: OPEN (2026-11-17)
 
-"If I spend money I want the best result": the 4:3 like the original, no 16:9.
+**Not decided.** The user's idea was to use the 3.5" he already owns; the 5" kit
+below makes the unit too complicated (panel between the LSK columns, a 100 × 55 ×
+10 mm controller board, depth). He will think about it; nothing is ordered. Until
+then the 3.5" with the LSKs at 7.04 mm (above) is the working design: firmware,
+bridge and schematic are built for it.
+
+Option studied, 5" 640 × 480 4:3 ("if I spend money I want the best result": 4:3
+like the original, no 16:9):
 
 * **Panel ZJ050NA-08C** (5", 640 × 480, 4:3, TN, replacement for the Innolux
   AT050TN22), active area about 101.6 × 76.2 mm: the real MCDU window. Rows 5.4 mm
