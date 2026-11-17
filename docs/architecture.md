@@ -46,12 +46,14 @@ differ, and the summary at the top is kept current.
 
 3. **The MCDU is on only when the aircraft is powered** (batteries and/or external
    power). Cold & dark, the display stays dark even when the unit is plugged in
-   (the user, 2026-11-17). Design, not implemented yet (after the first bench test,
-   so that test keeps its start-up page):
+   (the user, 2026-11-17). **Implemented 2026-11-17** (firmware and bridge, built and
+   tested on the PC only; `BOOT_TEST_PAGE` stays 1 for the bench test):
    * **Power state from the Fenix.** Primary: an electrical variable read by the
-     bridge on the same GraphQL subscription (the MCDU's supply bus, or a battery /
-     external power state); the name is to be found in the schema. Fallback, if
-     none is exposed: an all-blank `mcdu1.display` counts as off.
+     bridge on the same GraphQL subscription (`--power-ref NAME…`, any non-zero = on);
+     the name is to be found with `tools/fenix_probe.py --watch`. Fallback, the
+     default until then: an all-blank `mcdu1.display` counts as off.
+   * New frames: `T` shows the test page, `O` turns the panel dark. The panel lights
+     only on a grid or `T`, after drawing, so an old page never flashes up.
    * Off means backlight 0 and the grid cleared; on means the backlight goes back to
      the BRT/DIM level and the grid is redrawn.
    * **Nothing on the panel without the sim**: the bridge's status pages ("FENIX NOT
@@ -91,8 +93,12 @@ Found in MobiFlight's own script for the WinCtrl CDU,
 and in third-party projects (FlightPadFMC, msfs-blind-assist). Fenix publishes no
 official documentation for it.
 
-* Endpoint `ws://localhost:8083/graphql/`, GraphQL over WebSocket (`gql` package,
-  `WebsocketsTransport`).
+* Endpoint `ws://127.0.0.1:8083/graphql` (HTTP on the same path), GraphQL over
+  WebSocket, `graphql-transport-ws` (`gql` package, `WebsocketsTransport`). **IPv4
+  only**: `localhost` makes Windows try ::1 first (msfs-blind-assist PR #296).
+* `Software/tools/fenix_probe.py` (2026-11-17): dumps the schema to
+  `tools/fenix_schema.txt`, reads a list of guessed names, and with `--watch` prints
+  every change, to find the BRT/DIM, power and pedestal-lighting names in the sim.
 * Subscription:
   ```graphql
   subscription OnDataRefChanged($names: [String!]!) {
@@ -121,8 +127,10 @@ official documentation for it.
   | `&` | Δ (overfly) | 0x85 |
   | `°` | ° | 0x86 |
 
-* Keys: FlightPadFMC sends them as GraphQL `writeInt` mutations on `S_CDU1_KEY_…`
-  variables. **Names not checked yet**: introspect the schema with the sim running.
+* Keys: GraphQL `writeInt` mutations on `system.switches.S_CDU1_KEY_<KEY>`
+  (`S_CDU2_…` for the F/O), value 1 = pressed; e.g. `S_CDU1_KEY_LSK1L`
+  (FlightPadFMC changelog, msfs-blind-assist `FenixMcduSides.cs`). The mutation text,
+  the release value and the other key names are **not confirmed**: from the schema.
 * Several clients at once work: the user's iPad already keeps two Safari windows on
   port 8083 (EFB and MCDU).
 
@@ -299,6 +307,6 @@ first real screens against the iPad.
 | Key backlight: LED type and colour, strings on 12 V, dimming source (`N_PED_LIGHTING_PEDESTAL`?) | together |
 | Display brightness: the Fenix's MCDU1 BRT/DIM variable in the GraphQL schema | with the sim running |
 | Aircraft power state for requirement 3: a GraphQL variable, or the blank-screen fallback | with the sim running |
-| Implement requirement 3 (boot dark, link timeout, power state, status pages to the log) | Claude, after the bench test |
+| Set `BOOT_TEST_PAGE 0` once the bench test is done; pick the `--power-ref` name | after the bench test |
 | One board (display + Pico + keys) or two (display/Pico board + key board)? | Stefano |
 | Case and bezel: after the module is measured | together |

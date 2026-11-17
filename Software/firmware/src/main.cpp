@@ -37,6 +37,12 @@ static uint8_t madctl = TFT_MADCTL;
 static bool invert = TFT_INVERT;
 static bool gridReceived = false;
 
+// Power state (requirement 3): dark unless the bridge sends a grid or the test page.
+static bool lit = false;
+static uint8_t level = BACKLIGHT_DEFAULT;  // last 'L' from the bridge
+static bool linkSeen = false;              // the timeout applies once the bridge has spoken
+static uint32_t lastFrameMs = 0;
+
 static void buildShades() {
   for (int c = 0; c < 8; c++) {
     for (int lvl = 0; lvl < 4; lvl++) {
@@ -121,6 +127,25 @@ static void startupPage() {
   putText(13, 22, "BR", COL_GREEN | ATTR_SMALL);
 }
 
+static void light() {
+  if (!lit) {
+    st7796::backlight(level);
+    lit = true;
+  }
+}
+
+// Backlight off first, then clear, so nothing old shows when it comes back on.
+static void goDark() {
+  st7796::backlight(0);
+  lit = false;
+  for (int i = 0; i < MCDU_CELLS; i++) {
+    wanted[i * 2] = ' ';
+    wanted[i * 2 + 1] = COL_WHITE;
+  }
+  redrawChanged(false);
+  gridReceived = false;
+}
+
 // ---- Serial frame parser (see protocol.h).
 enum class Rx { Sync1, Sync2, Type, LenLo, LenHi, Payload, Checksum };
 static Rx rxState = Rx::Sync1;
@@ -129,6 +154,8 @@ static uint16_t rxLen, rxPos;
 static uint8_t rxBuf[FRAME_MAX_PAYLOAD];
 
 static void handleFrame() {
+  linkSeen = true;
+  lastFrameMs = millis();
   switch (rxType) {
     case 'G':
       if (rxLen != MCDU_CELLS * 2) {
@@ -138,9 +165,23 @@ static void handleFrame() {
       memcpy(wanted, rxBuf, sizeof(wanted));
       gridReceived = true;
       redrawChanged(false);
+      light();  // after drawing, so the old page never flashes up
       break;
     case 'L':
-      if (rxLen == 1) st7796::backlight(rxBuf[0]);
+      if (rxLen == 1) {
+        level = rxBuf[0];
+        if (lit) st7796::backlight(level);
+      }
+      break;
+    case 'T':
+      startupPage();
+      redrawChanged(false);
+      level = BACKLIGHT_DEFAULT;
+      st7796::backlight(level);
+      lit = true;
+      break;
+    case 'O':
+      goDark();
       break;
     case 'C':
       if (rxLen == 2) {
@@ -208,13 +249,19 @@ void setup() {
   Serial.begin(115200);  // USB CDC: the baud rate is ignored
   buildShades();
   st7796::begin(madctl, invert);
+  st7796::backlight(0);
+#if BOOT_TEST_PAGE
   startupPage();
   redrawChanged(true);
-  st7796::backlight(BACKLIGHT_DEFAULT);
+  light();
+#else
+  goDark();
+#endif
   Serial.println("MCDU READY " FIRMWARE_VERSION);
 }
 
 void loop() {
   int n = Serial.available();
   while (n-- > 0) rxByte((uint8_t)Serial.read());
+  if (linkSeen && lit && millis() - lastFrameMs > LINK_TIMEOUT_MS) goDark();
 }

@@ -13,6 +13,10 @@ Design notes: ../../docs/architecture.md.
                                             no Pico needed: draws the screen to a PNG
   python mcdu_bridge.py --demo --madctl 0xE8 --invert 0
                                             first power-on tuning, applied live
+  python mcdu_bridge.py --test              show the firmware's test page
+
+The panel is dark unless the aircraft is powered, and without the sim or the bridge
+(requirement 3 in architecture.md).
 """
 import argparse
 import asyncio
@@ -39,7 +43,8 @@ FENIX_COLOURS = {"w": WHITE, "c": CYAN, "g": GREEN, "a": AMBER, "m": MAGENTA, "y
 FENIX_SYMBOLS = {"#": 0x80, "¤": 0x81, "¥": 0x82, "¢": 0x83, "£": 0x84, "&": 0x85, "°": 0x86}
 
 PICO_VID = 0x2E8A
-DEFAULT_URL = "ws://localhost:8083/graphql/"
+# IPv4 on purpose: the Fenix listens on IPv4 only, and "localhost" tries ::1 first.
+DEFAULT_URL = "ws://127.0.0.1:8083/graphql"
 
 log = logging.getLogger("mcdu")
 
@@ -84,16 +89,6 @@ def parse_display(xml_text):
     return [cell for row in rows for cell in row]
 
 
-def text_grid(lines):
-    """Grid from (row, col, text, attr) tuples: status pages."""
-    grid = blank_grid()
-    for row, col, text, attr in lines:
-        for i, ch in enumerate(text):
-            if 0 <= col + i < COLS:
-                grid[row * COLS + col + i] = (FENIX_SYMBOLS.get(ch, ord(ch)), attr)
-    return grid
-
-
 def grid_payload(grid):
     out = bytearray()
     for code, attr in grid:
@@ -119,7 +114,7 @@ class Device:
         self.config = config  # (madctl, invert) or None
         self.backlight = backlight
         self.ser = None
-        self.last_grid = None
+        self.last_frame = None  # last 'G', 'O' or 'T' frame, resent after a reconnect
         self.warned = False
 
     def find_port(self):
@@ -151,8 +146,8 @@ class Device:
             self._write(frame("C", bytes(self.config)))
         if self.backlight is not None:
             self._write(frame("L", bytes((self.backlight,))))
-        if self.last_grid is not None:
-            self._write(frame("G", grid_payload(self.last_grid)))
+        if self.last_frame is not None:
+            self._write(self.last_frame)
         self._write(frame("P"))
         return True
 
@@ -178,10 +173,21 @@ class Device:
             self.ser = None
             return False
 
-    def send_grid(self, grid):
-        self.last_grid = grid
+    def _send_state(self, data):
+        self.last_frame = data
         if self.ensure_open():
-            self._write(frame("G", grid_payload(grid)))
+            self._write(data)
+
+    def send_grid(self, grid):
+        """Draw the grid and light the panel."""
+        self._send_state(frame("G", grid_payload(grid)))
+
+    def send_off(self):
+        """Aircraft unpowered or no sim: panel dark."""
+        self._send_state(frame("O"))
+
+    def send_test(self):
+        self._send_state(frame("T"))
 
     def ping(self):
         if self.ensure_open():
@@ -284,41 +290,71 @@ subscription OnDataRefChanged($names: [String!]!) {
 """
 
 
-def status_grid(title, detail):
-    return text_grid([
-        (0, 6, "SF MCDU BRIDGE", WHITE),
-        (5, 0, title[:COLS], AMBER),
-        (7, 0, detail[:COLS], CYAN | ATTR_SMALL),
-        (13, 0, "RETRYING EVERY 3 S", WHITE | ATTR_SMALL),
-    ])
+def is_blank(grid):
+    return all(code == 0x20 for code, _ in grid)
 
 
-async def fenix_source(url, side, publish):
+def truthy(value):
+    """A Fenix dataref value as on/off: numbers non-zero, 'true', non-empty text."""
+    text = str(value).strip().lower()
+    try:
+        return float(text) != 0
+    except ValueError:
+        return text not in ("", "false", "off", "none")
+
+
+async def fenix_source(url, side, power_refs, publish):
+    """Publishes the MCDU grid while the aircraft is powered, None (panel dark) otherwise.
+
+    Powered = any of power_refs is non-zero; without power_refs, a blank MCDU screen
+    counts as unpowered (architecture.md, requirement 3). The status of the link goes to
+    the log only: without the sim the panel stays dark.
+    """
     from gql import Client, gql
     from gql.transport.websockets import WebsocketsTransport
 
     name = f"aircraft.mcdu{side}.display"
     subscription = gql(SUBSCRIPTION)
+    power = {ref: False for ref in power_refs}
+    grid = None
+
+    def update():
+        powered = any(power.values()) if power_refs else (grid is not None and not is_blank(grid))
+        publish(grid if powered and grid is not None else None)
+
     while True:
         try:
             transport = WebsocketsTransport(url=url)
             async with Client(transport=transport, fetch_schema_from_transport=False) as session:
                 log.info("connected to the Fenix at %s, following %s", url, name)
-                publish(status_grid("FENIX CONNECTED", "WAITING FOR MCDU DATA"))
-                async for result in session.subscribe(subscription, variable_values={"names": [name]}):
+                async for result in session.subscribe(
+                        subscription, variable_values={"names": [name, *power_refs]}):
                     refs = result.get("dataRefs")
                     for ref in refs if isinstance(refs, list) else [refs]:
-                        if ref and ref.get("name") == name and ref.get("value"):
+                        if not ref:
+                            continue
+                        if ref.get("name") == name and ref.get("value"):
                             try:
-                                publish(parse_display(ref["value"]))
+                                grid = parse_display(ref["value"])
                             except ET.ParseError as ex:
                                 log.warning("bad MCDU XML: %s", ex)
+                                continue
+                        elif ref.get("name") in power:
+                            power[ref["name"]] = truthy(ref.get("value"))
+                            log.info("power %s = %s", ref["name"], ref.get("value"))
+                        update()
         except asyncio.CancelledError:
             raise
         except Exception as ex:
-            log.warning("Fenix not reachable: %s", ex)
-            publish(status_grid("FENIX NOT CONNECTED", url.replace("ws://", "").upper()))
+            log.warning("Fenix not reachable (%s); panel dark, retrying in 3 s", ex)
+            grid = None
+            publish(None)
         await asyncio.sleep(3)
+
+
+async def idle_source():
+    while True:
+        await asyncio.sleep(3600)
 
 
 # --------------------------------------------------------------------------- main
@@ -334,16 +370,17 @@ async def run(args):
                   args.invert if args.invert is not None else 1)
     device = None if args.no_device else Device(args.port, config, args.backlight)
     preview = Preview(args.preview) if args.preview else None
-    last = {"grid": None}
+    last = {"grid": "unset"}
 
     def publish(grid):
+        """grid: the screen to show, or None for a dark panel."""
         if grid == last["grid"]:
             return
         last["grid"] = grid
         if device:
-            device.send_grid(grid)
+            device.send_grid(grid) if grid is not None else device.send_off()
         if preview:
-            preview.draw(grid)
+            preview.draw(grid if grid is not None else blank_grid())
 
     async def keepalive():
         while True:
@@ -351,7 +388,15 @@ async def run(args):
                 device.ping()
             await asyncio.sleep(5)
 
-    source = demo_source(publish) if args.demo else fenix_source(args.url, args.side, publish)
+    if args.test:
+        log.info("test page on the panel; Ctrl+C to stop (the panel goes dark 15 s later)")
+        if device:
+            device.send_test()
+        source = idle_source()
+    elif args.demo:
+        source = demo_source(publish)
+    else:
+        source = fenix_source(args.url, args.side, args.power_ref or [], publish)
     await asyncio.gather(source, keepalive())
 
 
@@ -361,6 +406,10 @@ def main():
     ap.add_argument("--url", default=DEFAULT_URL, help="Fenix GraphQL WebSocket")
     ap.add_argument("--port", help="serial port of the Pico (default: found by USB VID)")
     ap.add_argument("--demo", action="store_true", help="demo pages instead of the Fenix")
+    ap.add_argument("--test", action="store_true", help="show the firmware's test page")
+    ap.add_argument("--power-ref", nargs="+", metavar="DATAREF",
+                    help="Fenix datarefs meaning 'aircraft powered' (any non-zero = on); "
+                         "default: a blank MCDU screen means off")
     ap.add_argument("--no-device", action="store_true", help="do not look for the Pico")
     ap.add_argument("--preview", metavar="PNG", help="also draw the screen to this PNG file")
     ap.add_argument("--madctl", type=parse_int, help="panel MADCTL, e.g. 0x28 (live test)")

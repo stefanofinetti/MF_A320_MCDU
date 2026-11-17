@@ -9,6 +9,11 @@
 //   'L' backlight 1 byte, 0..255
 //   'C' config    2 bytes: MADCTL value, inversion (0/1); applied live, not saved
 //   'P' ping      no payload; the device answers "PONG"
+//   'T' test page no payload; shows the start-up test page at BACKLIGHT_DEFAULT
+//   'O' off       no payload; backlight 0 and the grid cleared (aircraft unpowered)
+//
+// The panel lights only on a 'G' grid (with the last 'L' level) or a 'T'. After
+// LINK_TIMEOUT_MS without any frame it goes dark as on 'O'.
 //
 // Device -> PC: text lines ending in '\n'
 //   "MCDU READY <version>"   at start-up and in answer to a ping before any grid

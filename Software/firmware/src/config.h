@@ -25,5 +25,13 @@
 // Live test: mcdu_bridge.py --invert 0
 #define TFT_INVERT 1
 
-// ---- Backlight at power-up, 0..255.
+// ---- Start-up. With BOOT_TEST_PAGE 1 the panel lights the test page at power-up
+// (bench use). With 0 it stays dark until the bridge says the aircraft is powered.
+#define BOOT_TEST_PAGE 1
+
+// Backlight of the test page, 0..255. In service the bridge sets the level.
 #define BACKLIGHT_DEFAULT 200
+
+// ---- Link timeout: no frame from the bridge for this long (ms) and the panel goes dark
+// (bridge closed, PC asleep). The bridge pings every 5 s.
+#define LINK_TIMEOUT_MS 15000
