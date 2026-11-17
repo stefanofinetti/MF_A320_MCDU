@@ -1,0 +1,16 @@
+# PlatformIO build output
+Software/firmware/.pio/
+Software/firmware/.vscode/
+
+# Python
+Software/bridge/.venv/
+__pycache__/
+*.pyc
+
+# Previews written by the bridge (--preview) and the demo renders
+Software/tools/demo_*.png
+*.preview.png
+
+# OS
+.DS_Store
+Thumbs.db

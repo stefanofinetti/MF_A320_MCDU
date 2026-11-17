@@ -1,0 +1,232 @@
+# Architecture
+
+Working draft, started 2026-11-17. Nothing here is built or tested on hardware yet.
+The sections below are dated: a later section overrides an earlier one where they
+differ, and the summary at the top is kept current.
+
+## Fixed points
+
+* **Aircraft: Fenix A320 in MSFS 2024.** The unit replaces the iPad that today shows
+  the Fenix MCDU in Safari; the iPad stays, for the EFB only.
+* **No WinWing / WinCtrl MCDU** (about 200 EUR): avoiding it is the reason for the
+  project. Coexistence with one is not a requirement.
+* **Display: Tenstar Robot 3.5" IPS TFT, 320 × 480, ST7796S, SPI**, on a blue carrier
+  PCB with a 9-pin 2.54 mm header. Already in hand (AliExpress). Used in landscape,
+  480 × 320.
+* **Controller: Raspberry Pi Pico, original, RP2040.** Two bought 2026-11-17, arriving
+  2026-11-18. The RP2350 (Pico 2) was dropped: no original under 20 EUR, and the
+  firmware needs no frame buffer.
+* **The MCDU text is not in LVars**, so MobiFlight cannot be the bridge. A small
+  Python program on the PC reads the Fenix and feeds the Pico over USB serial.
+* Everything is hand soldered: generous spacing, no fine-pitch parts.
+
+## Block diagram
+
+```
+ MSFS 2024 + Fenix A320
+   │  Fenix GraphQL server, ws://localhost:8083/graphql/
+   │  (also serves the iPad's EFB and MCDU pages: several clients at once work)
+   ▼
+ bridge/mcdu_bridge.py  (PC)
+   │  subscription dataRefs(aircraft.mcdu1.display) → XML rows
+   │  → 14 × 24 cells [char code, attribute] → binary frame, only on change
+   ▼  USB CDC serial
+ Raspberry Pi Pico (RP2040)  firmware/
+   │  parses frames, redraws only the cells that changed, 20 × 22 px each
+   ▼  SPI0, 40 MHz (up to 62.5)
+ ST7796S 3.5" IPS 480 × 320
+```
+
+Keys (not designed yet, see *Keyboard*) go back the other way.
+
+## Data source: the Fenix GraphQL server (2026-11-17)
+
+Found in MobiFlight's own script for the WinCtrl CDU,
+`%LOCALAPPDATA%\MobiFlight\MobiFlight Connector\Scripts\Winwing\fenix_winwing_cdu.py`,
+and in third-party projects (FlightPadFMC, msfs-blind-assist). Fenix publishes no
+official documentation for it.
+
+* Endpoint `ws://localhost:8083/graphql/`, GraphQL over WebSocket (`gql` package,
+  `WebsocketsTransport`).
+* Subscription:
+  ```graphql
+  subscription OnDataRefChanged($names: [String!]!) {
+    dataRefs(names: $names) { name value }
+  }
+  ```
+  with `names = ["aircraft.mcdu1.display", "aircraft.mcdu2.display"]` (CAPT, F/O).
+  The Fenix pushes the whole screen whenever it changes.
+* `value` is an XML string; each child of the root is one row, its `.text` the row.
+  MCDU text is upper case only, so lower-case letters are inline format codes:
+
+  | Code | Meaning |
+  |---|---|
+  | `s` / `l` | small / large characters from here on |
+  | `a` `c` `y` `w` `g` `m` | amber, cyan, yellow, white, green, magenta |
+
+  Every row starts large and white. Symbols arrive as stand-in characters:
+
+  | Fenix | Symbol | Code on the wire |
+  |---|---|---|
+  | `#` | ☐ box | 0x80 |
+  | `¤` | ↑ | 0x81 |
+  | `¥` | ↓ | 0x82 |
+  | `¢` | → | 0x83 |
+  | `£` | ← | 0x84 |
+  | `&` | Δ (overfly) | 0x85 |
+  | `°` | ° | 0x86 |
+
+* Keys: FlightPadFMC sends them as GraphQL `writeInt` mutations on `S_CDU1_KEY_…`
+  variables. **Names not checked yet**: introspect the schema with the sim running.
+* Several clients at once work: the user's iPad already keeps two Safari windows on
+  port 8083 (EFB and MCDU).
+
+## Serial protocol (2026-11-17)
+
+Defined in `Software/firmware/src/protocol.h`, the reference for both sides.
+
+* PC → Pico, binary frames: `A5 5A type len_lo len_hi payload checksum`, checksum =
+  XOR of type, both length bytes and the payload.
+  * `G` grid: 336 cells (14 rows × 24 columns, row by row) × [char code, attribute];
+  * `L` backlight 0..255;
+  * `C` config: MADCTL, inversion, applied live (for the first power-on);
+  * `P` ping → `PONG` (or `MCDU READY <version>` before the first grid).
+* Attribute byte: bits 0–2 colour (0 white, 1 cyan, 2 green, 3 amber, 4 magenta,
+  5 yellow, 6 red, 7 grey), bit 3 small, bit 4 inverse.
+* Pico → PC: text lines (`MCDU READY`, `PONG`, `ERR …`); key events will be added here.
+* A full grid is 678 bytes; the Fenix sends only on change, so the link is idle most
+  of the time.
+
+## Display (2026-11-17)
+
+From the seller's drawing (portrait). **Measure the part before drawing any case**:
+the drawing is a seller's, not a datasheet.
+
+| Item | Value |
+|---|---|
+| Carrier PCB outline | 59.15 × 94.84 mm, 1.20 thick |
+| Overall thickness | 6.3 mm (glass + PCB + parts) |
+| TFT glass | 55.26 × 85.00 ± 0.2 mm, 2.40 ± 0.1 thick |
+| Active area | 48.96 × 73.44 mm |
+| Mounting holes | Ø3.0, four corners (centres to measure) |
+| Header | 9 pins, 2.54 mm, 20.32 mm span, short edge |
+| Back | 8080 16-bit and 8-bit FPC connectors, IM0–IM2 resistor jumpers (set to SPI) |
+
+* **Header pin names: read them on the board.** The photo is not legible; the usual
+  set is GND, VCC, SCL, SDA, RST, DC, CS, BL, SDO (MISO, not used).
+* Controller: 320 × 480 is beyond the ST7789V (240 × 320), so ST7796S as listed.
+  Confirmed only when the panel shows the start-up page.
+* Landscape active area 73.44 × 48.96 mm, aspect 3:2, a little wider and lower than
+  the real MCDU screen. The cockpit bezel hides the difference.
+
+### Character grid
+
+* 24 columns × 14 rows, cells **20 × 22 px**, grid 480 × 308 px centred: 6 px black
+  band top and bottom.
+* Colours (RGB): white 255/255/255, cyan 0/215/255, green 30/255/30, amber 255/165/0,
+  magenta 255/70/255, yellow 255/255/0, red 255/40/40, grey 150/150/150. Tune on the
+  real panel.
+
+### Font
+
+* **B612 Mono** (the open-source cockpit font Airbus commissioned), installed on the
+  PC. `Software/tools/make_font.py` rasterises it:
+  * 2 bits per pixel (4 anti-aliasing levels), 110 bytes per glyph;
+  * codes 0x20–0x86 (ASCII + the 7 symbols), 103 glyphs × 2 sizes = 22.7 KB of flash;
+  * large: cap height 16 px; small: 12 px; same baseline;
+  * the ☐ box is always drawn by the script, cap-height tall: the font's own is too
+    small.
+* Outputs `firmware/src/font_data.h`, `bridge/font_data.bin` (for the PC preview) and
+  `tools/font_preview.png`.
+
+## Firmware (2026-11-17)
+
+`Software/firmware/`, PlatformIO, the same platform and core as the SF_OVHD Pico build:
+`maxgerhardt/platform-raspberrypi`, `board = pico`, `board_build.core = earlephilhower`.
+
+* **No frame buffer.** Each changed cell is rendered into a 20 × 22 × 2-byte buffer and
+  pushed to the panel as one window. A full repaint is 336 cells, about 300 KB over
+  SPI, roughly 60 ms at 40 MHz; a normal page change redraws a few dozen cells.
+* Own minimal ST7796S driver (`st7796.cpp`): reset, command set 2 unlock, 16-bit
+  COLMOD, vendor power/gamma values, MADCTL and inversion from `config.h`.
+* **Start-up page** shows the corners (TL, TR, BL, BR), every colour, inverse video,
+  the small font and the symbols, so the first power-on tells at once whether
+  orientation, colour order and inversion are right. `MADCTL` and inversion can be
+  changed live from the bridge (`C` frame) before fixing them in `config.h`.
+* Build 2026-11-17: RAM 14.4 KB of 264 KB, flash 88 KB of 2 MB. **Not yet run on
+  hardware.**
+
+### Pico pins
+
+GP2/GP3 are an SPI0 pair on both the Pico and the RP2040-Zero, so the same wiring
+works on either.
+
+| GPIO | Pico pin | Display | Notes |
+|---|---|---|---|
+| GP2 | 4 | SCL / SCK | SPI0 SCK |
+| GP3 | 5 | SDA / SDI / MOSI | SPI0 TX |
+| GP5 | 7 | CS | |
+| GP6 | 9 | DC / RS | |
+| GP7 | 10 | RST | |
+| GP8 | 11 | BL / LED | PWM 20 kHz; via a transistor if the module does not switch the backlight itself |
+| GND | 3, 8 | GND | |
+| 3V3(OUT) or VBUS | 36 / 40 | VCC | which one depends on the module, see *Supply* |
+
+Free for the keyboard: GP0, GP1, GP4, GP9–GP22, GP26–GP28 (20 pins).
+
+## Supply (open)
+
+* Check on the module whether VCC goes through an on-board 3.3 V regulator (a SOT-23
+  near the header). With a regulator, feed it from VBUS (5 V); without, from the
+  Pico's 3V3(OUT), which gives 300 mA.
+* Backlight current: measure. A 3.5" panel usually takes 60–120 mA.
+
+## Bridge (2026-11-17)
+
+`Software/bridge/mcdu_bridge.py`, Python 3.11, packages `gql[websockets]` (4.4),
+`pyserial`, `pillow`, in a venv in `bridge/.venv` (installed 2026-11-17).
+
+Tested 2026-11-17 without hardware and without the sim:
+* demo pages parsed and drawn with `--preview` (`Software/tools/demo_init.png`,
+  `demo_page2.png`): grid, colours, both sizes and the symbols come out as planned;
+* Fenix not running: the connection fails after about 4 s, the status page
+  "FENIX NOT CONNECTED" is published and the bridge retries every 3 s;
+* a grid frame is 678 bytes.
+
+**Not tested yet:** the Pico link (no board until 2026-11-18) and the real Fenix XML.
+The row layout (one root child per row) is taken from MobiFlight's script; check the
+first real screens against the iPad.
+
+* Finds the Pico by USB VID 0x2E8A, or `--port COMx`.
+* `--side 1|2`: CAPT or F/O MCDU.
+* `--demo`: built-in pages in the Fenix XML format, no sim needed; tests the parser,
+  the link and the panel.
+* `--preview FILE.png`: draws the grid on the PC with the same font tables, no
+  hardware needed.
+* `--madctl`, `--invert`, `--backlight`: first power-on tuning.
+* Shows a status page on the panel when the Fenix is not reachable.
+
+## Keyboard (not designed)
+
+* The real A320 MCDU has about 70 keys: 12 line select keys, the function keys,
+  A–Z, 0–9, `.`, `+/-`, `/`, SP, OVFY, CLR, the slew arrows, BRT/DIM. Count them on
+  the reference before the matrix.
+* GPIO budget: display 6, an 8 × 9 matrix 17 → 23 of the Pico's 26. Diodes on every
+  key.
+* Two ways to the Fenix: through the bridge (GraphQL writes) or through MobiFlight
+  like the other panels. Choose once the GraphQL key names are known.
+* The 2024 MCDU attempt (KiCad `MCDU_v1` on a Mega2560, EasyEDA exports
+  `A320-MCDU-SMD`) was moved to the Recycle Bin on 2026-11-17 at the user's request:
+  this project starts from scratch.
+
+## Open items
+
+| Item | Who |
+|---|---|
+| Header pin names, regulator on VCC, backlight switch: read on the module | Stefano |
+| First power-on: start-up page, MADCTL / inversion / colour order | Stefano, 2026-11-18 |
+| Mounting hole centres and real outline of the display module | Stefano |
+| GraphQL schema: key variable names, MCDU brightness variable | with the sim running |
+| Bridge with the Pico (demo pages on the panel), then with the Fenix running | Stefano, 2026-11-18 |
+| Keyboard: key count, matrix, board | together |
+| Case and bezel: after the module is measured | together |

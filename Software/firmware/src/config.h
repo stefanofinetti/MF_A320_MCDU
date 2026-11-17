@@ -1,0 +1,29 @@
+// Hardware configuration: pins and panel options.
+#pragma once
+
+// ---- Pins (GP numbers). SCK/MOSI must be an SPI0 pair; GP2/GP3 exist on the Pico and
+// on the RP2040-Zero, so the same wiring works on both.
+#define PIN_TFT_SCK 2   // display SCL / SCK / CLK
+#define PIN_TFT_MOSI 3  // display SDA / SDI / MOSI
+#define PIN_TFT_CS 5    // display CS
+#define PIN_TFT_DC 6    // display DC / RS / A0
+#define PIN_TFT_RST 7   // display RST / RESET
+#define PIN_TFT_BL 8    // display BL / LED (PWM). Through a transistor if the module
+                        // does not already switch the backlight itself.
+
+// ---- SPI clock. The RP2040 reaches clk_peri/2 = 62.5 MHz; 40 MHz is the safe start with
+// 15 cm flying leads. Raise it once the panel is on a short connector.
+#define TFT_SPI_HZ 40000000
+
+// ---- Panel orientation and colour order (MADCTL, register 0x36).
+// MV (0x20) swaps X/Y for landscape, MX (0x40) / MY (0x80) mirror, BGR (0x08) swaps red/blue.
+// 0x28 = landscape, BGR. If the image is mirrored try 0x68, 0xA8 or 0xE8; if red shows as
+// blue flip the 0x08 bit. The bridge can test values live: mcdu_bridge.py --madctl 0xE8
+#define TFT_MADCTL 0x28
+
+// IPS panels usually need display inversion on (black background shows white without it).
+// Live test: mcdu_bridge.py --invert 0
+#define TFT_INVERT 1
+
+// ---- Backlight at power-up, 0..255.
+#define BACKLIGHT_DEFAULT 200

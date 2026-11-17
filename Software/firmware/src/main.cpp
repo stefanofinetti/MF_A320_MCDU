@@ -1,0 +1,220 @@
+// MCDU display: receives the 14 x 24 MCDU character grid from bridge/mcdu_bridge.py over
+// USB serial and draws it on a 480 x 320 ST7796S panel. Only cells that changed are redrawn,
+// so no frame buffer is needed (each cell is a 20 x 22 px block pushed straight to the panel).
+#include <Arduino.h>
+
+#include "config.h"
+#include "font_data.h"
+#include "protocol.h"
+#include "st7796.h"
+
+static_assert(MCDU_COLS * FONT_CELL_W <= st7796::WIDTH, "grid wider than the panel");
+static_assert(MCDU_ROWS * FONT_CELL_H <= st7796::HEIGHT, "grid taller than the panel");
+
+// Grid centred on the panel: 480 x 308 px used, 6 px black band top and bottom.
+static constexpr uint16_t GRID_X0 = (st7796::WIDTH - MCDU_COLS * FONT_CELL_W) / 2;
+static constexpr uint16_t GRID_Y0 = (st7796::HEIGHT - MCDU_ROWS * FONT_CELL_H) / 2;
+
+// Airbus MCDU colours, indexed by McduColour.
+static const uint8_t kPalette[8][3] = {
+    {255, 255, 255},  // white
+    {0, 215, 255},    // cyan
+    {30, 255, 30},    // green
+    {255, 165, 0},    // amber
+    {255, 70, 255},   // magenta
+    {255, 255, 0},    // yellow
+    {255, 40, 40},    // red
+    {150, 150, 150},  // grey
+};
+
+// RGB565 for each colour, normal / inverse, and anti-aliasing level 0..3.
+static uint16_t shades[8][2][4];
+
+static uint8_t shown[MCDU_CELLS * 2];  // what the panel shows now
+static uint8_t wanted[MCDU_CELLS * 2];  // last grid received
+
+static uint8_t madctl = TFT_MADCTL;
+static bool invert = TFT_INVERT;
+static bool gridReceived = false;
+
+static void buildShades() {
+  for (int c = 0; c < 8; c++) {
+    for (int lvl = 0; lvl < 4; lvl++) {
+      const uint8_t *p = kPalette[c];
+      const int n = lvl, inv = 3 - lvl;
+      shades[c][0][lvl] = st7796::rgb(p[0] * n / 3, p[1] * n / 3, p[2] * n / 3);
+      shades[c][1][lvl] = st7796::rgb(p[0] * inv / 3, p[1] * inv / 3, p[2] * inv / 3);
+    }
+  }
+}
+
+static void drawCell(int index) {
+  static uint8_t pixels[FONT_CELL_W * FONT_CELL_H * 2];
+  uint8_t code = wanted[index * 2];
+  const uint8_t attr = wanted[index * 2 + 1];
+  if (code < FONT_FIRST || code > FONT_LAST) code = '?';
+
+  const uint8_t *glyph =
+      ((attr & ATTR_SMALL) ? font_small : font_large) + (code - FONT_FIRST) * FONT_GLYPH_BYTES;
+  const uint16_t *shade = shades[attr & ATTR_COLOUR_MASK][(attr & ATTR_INVERSE) ? 1 : 0];
+
+  uint8_t *out = pixels;
+  for (int i = 0; i < FONT_GLYPH_BYTES; i++) {
+    const uint8_t b = glyph[i];
+    for (int shift = 6; shift >= 0; shift -= 2) {
+      const uint16_t px = shade[(b >> shift) & 0x03];
+      *out++ = px >> 8;
+      *out++ = px & 0xFF;
+    }
+  }
+  const int row = index / MCDU_COLS, col = index % MCDU_COLS;
+  st7796::pushBlock(GRID_X0 + col * FONT_CELL_W, GRID_Y0 + row * FONT_CELL_H, FONT_CELL_W,
+                    FONT_CELL_H, pixels);
+  shown[index * 2] = wanted[index * 2];
+  shown[index * 2 + 1] = attr;
+}
+
+static void redrawChanged(bool all) {
+  for (int i = 0; i < MCDU_CELLS; i++) {
+    if (all || shown[i * 2] != wanted[i * 2] || shown[i * 2 + 1] != wanted[i * 2 + 1]) {
+      drawCell(i);
+    }
+  }
+}
+
+// ---- Start-up page: colours, both sizes and the symbols, so the first power-on shows
+// at a glance whether orientation, colour order and inversion are right.
+static void putText(int row, int col, const char *text, uint8_t attr) {
+  for (; *text && col < MCDU_COLS; text++, col++) {
+    wanted[(row * MCDU_COLS + col) * 2] = (uint8_t)*text;
+    wanted[(row * MCDU_COLS + col) * 2 + 1] = attr;
+  }
+}
+
+static void startupPage() {
+  for (int i = 0; i < MCDU_CELLS; i++) {
+    wanted[i * 2] = ' ';
+    wanted[i * 2 + 1] = COL_WHITE;
+  }
+  putText(0, 5, "SF MCDU DISPLAY", COL_WHITE);
+  putText(1, 0, "FIRMWARE " FIRMWARE_VERSION, COL_WHITE | ATTR_SMALL);
+  putText(2, 0, "WHITE CYAN GREEN", COL_WHITE);
+  putText(2, 6, "CYAN", COL_CYAN);
+  putText(2, 11, "GREEN", COL_GREEN);
+  putText(3, 0, "AMBER MAGENTA YELLOW", COL_AMBER);
+  putText(3, 6, "MAGENTA", COL_MAGENTA);
+  putText(3, 14, "YELLOW", COL_YELLOW);
+  putText(4, 0, "RED", COL_RED);
+  putText(4, 4, "GREY", COL_GREY);
+  putText(4, 9, "INVERSE", COL_GREEN | ATTR_INVERSE);
+  putText(5, 0, "SMALL FONT 0123456789", COL_CYAN | ATTR_SMALL);
+  const char symbols[] = {'\x80', '\x80', '\x80', ' ', '\x81', '\x82', ' ', '\x83', ' ',
+                          '\x84', ' ', '\x85', ' ', '1', '8', '0', '\x86', 0};
+  putText(6, 0, symbols, COL_AMBER);
+  putText(7, 0, "<LEFT", COL_WHITE);
+  putText(7, 18, "RIGHT>", COL_WHITE);
+  putText(13, 0, "TOP LEFT", COL_GREEN | ATTR_SMALL);
+  putText(13, 6, "WAITING FOR BRIDGE", COL_AMBER);
+  putText(0, 0, "TL", COL_GREEN | ATTR_SMALL);
+  putText(0, 22, "TR", COL_GREEN | ATTR_SMALL);
+  putText(13, 0, "BL", COL_GREEN | ATTR_SMALL);
+  putText(13, 22, "BR", COL_GREEN | ATTR_SMALL);
+}
+
+// ---- Serial frame parser (see protocol.h).
+enum class Rx { Sync1, Sync2, Type, LenLo, LenHi, Payload, Checksum };
+static Rx rxState = Rx::Sync1;
+static uint8_t rxType, rxSum;
+static uint16_t rxLen, rxPos;
+static uint8_t rxBuf[FRAME_MAX_PAYLOAD];
+
+static void handleFrame() {
+  switch (rxType) {
+    case 'G':
+      if (rxLen != MCDU_CELLS * 2) {
+        Serial.println("ERR grid length");
+        return;
+      }
+      memcpy(wanted, rxBuf, sizeof(wanted));
+      gridReceived = true;
+      redrawChanged(false);
+      break;
+    case 'L':
+      if (rxLen == 1) st7796::backlight(rxBuf[0]);
+      break;
+    case 'C':
+      if (rxLen == 2) {
+        madctl = rxBuf[0];
+        invert = rxBuf[1] != 0;
+        st7796::configure(madctl, invert);
+        st7796::fillRect(0, 0, st7796::WIDTH, st7796::HEIGHT, 0x0000);
+        redrawChanged(true);
+      }
+      break;
+    case 'P':
+      Serial.println(gridReceived ? "PONG" : "MCDU READY " FIRMWARE_VERSION);
+      break;
+    default:
+      Serial.println("ERR unknown frame type");
+  }
+}
+
+static void rxByte(uint8_t b) {
+  switch (rxState) {
+    case Rx::Sync1:
+      if (b == FRAME_SYNC1) rxState = Rx::Sync2;
+      break;
+    case Rx::Sync2:
+      rxState = (b == FRAME_SYNC2) ? Rx::Type : (b == FRAME_SYNC1 ? Rx::Sync2 : Rx::Sync1);
+      break;
+    case Rx::Type:
+      rxType = b;
+      rxSum = b;
+      rxState = Rx::LenLo;
+      break;
+    case Rx::LenLo:
+      rxLen = b;
+      rxSum ^= b;
+      rxState = Rx::LenHi;
+      break;
+    case Rx::LenHi:
+      rxLen |= (uint16_t)b << 8;
+      rxSum ^= b;
+      rxPos = 0;
+      if (rxLen > FRAME_MAX_PAYLOAD) {
+        Serial.println("ERR frame too long");
+        rxState = Rx::Sync1;
+      } else {
+        rxState = rxLen ? Rx::Payload : Rx::Checksum;
+      }
+      break;
+    case Rx::Payload:
+      rxBuf[rxPos++] = b;
+      rxSum ^= b;
+      if (rxPos == rxLen) rxState = Rx::Checksum;
+      break;
+    case Rx::Checksum:
+      if (b == rxSum) {
+        handleFrame();
+      } else {
+        Serial.println("ERR checksum");
+      }
+      rxState = Rx::Sync1;
+      break;
+  }
+}
+
+void setup() {
+  Serial.begin(115200);  // USB CDC: the baud rate is ignored
+  buildShades();
+  st7796::begin(madctl, invert);
+  startupPage();
+  redrawChanged(true);
+  st7796::backlight(BACKLIGHT_DEFAULT);
+  Serial.println("MCDU READY " FIRMWARE_VERSION);
+}
+
+void loop() {
+  int n = Serial.available();
+  while (n-- > 0) rxByte((uint8_t)Serial.read());
+}
