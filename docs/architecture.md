@@ -195,6 +195,26 @@ the drawing is a seller's, not a datasheet.
 | Header | 9 pins, 2.54 mm, 20.32 mm span, short edge |
 | Back | 8080 16-bit and 8-bit FPC connectors, IM0–IM2 resistor jumpers (set to SPI) |
 
+* **Measured by the user with a caliper (2026-11-18).** Landscape, seen from the glass,
+  the page reading upright (MADCTL 0x28); x from the PCB's left edge, y from its top edge:
+
+  | Item | Measured | Derived (mm) |
+  |---|---|---|
+  | PCB | 94.82 × 59.17, nothing sticks out | |
+  | Glass | left 4.91, right 4.45, top 1.27, bottom 1.27 from the PCB edges | x 4.91 … 90.37 (85.46 wide), y 1.27 … 57.90 (56.63) |
+  | **Lit area** | left 3.3, right 8.4, top 3.3, bottom 3.3 from the glass edges | **x 8.21 … 81.97 (73.76), y 4.57 … 54.60 (50.03)**; centre x 45.09, i.e. **2.32 left of the PCB centre**, centred in y |
+  | Holes | Ø2.9; edge gaps TL 0.5 / 4.1, TR 1.3 / 4.1, BL 0.7 / 4.1, BR 1.2 / 4.0 | centres TL (1.95, 5.55), TR (92.07, 5.55), BL (2.15, 53.62), BR (92.17, 53.72); beside the glass, on the unlit plastic border |
+  | Header | on the **left** edge, pin 1 at the **bottom** | row position to confirm (L, M) |
+  | Thickness | PCB back to glass face 5.3; tallest part on the back 2.5 | |
+  | Header pins (soldered pointing back) | 8 long from the PCB back, plastic strip 2.3 | |
+
+  * The lit area is 0.3 mm wider and 1.1 mm taller than the seller's 73.44 × 48.96, and
+    the glass 1.4 mm taller than 55.26: the caliper on the plastic border is the likely
+    difference. Use the measured values; the window gets 1 mm of margin anyway.
+  * LSK data row k centre (see *LSK pitch*): **y = 4.57 + 8.72 + 7.04k = 13.29 + 7.04k mm
+    from the module PCB's top edge** (k = 0..5).
+  * Stack on a 2.54 female socket (8.5 tall) on the main board: module back at
+    +8.5 + 2.3 = 10.8, **glass face at 16.1 mm above the main board**.
 * **Header pins, read on the board by the user (2026-11-17).** Display held in
   portrait as in the seller's picture, left to right, pin 1 to pin 9:
 
