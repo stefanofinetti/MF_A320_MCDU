@@ -14,6 +14,7 @@ Design notes: ../../docs/architecture.md.
   python mcdu_bridge.py --demo --madctl 0xE8 --invert 0
                                             first power-on tuning, applied live
   python mcdu_bridge.py --test              show the firmware's test page
+  python mcdu_bridge.py --white             whole active area white, to measure it
 
 The panel is dark unless the aircraft is powered, and without the sim or the bridge
 (requirement 3 in architecture.md).
@@ -362,6 +363,12 @@ async def fenix_source(url, side, power_refs, publish):
         await asyncio.sleep(3)
 
 
+async def white_source(publish):
+    """Every cell inverse white: the active area lit edge to edge, for measuring it."""
+    publish([(0x20, WHITE | ATTR_INVERSE)] * CELLS)
+    await idle_source()
+
+
 async def idle_source():
     while True:
         await asyncio.sleep(3600)
@@ -403,6 +410,9 @@ async def run(args):
         if device:
             device.send_test()
         source = idle_source()
+    elif args.white:
+        log.info("whole active area white (measuring); Ctrl+C to stop")
+        source = white_source(publish)
     elif args.demo:
         source = demo_source(publish)
     else:
@@ -417,6 +427,7 @@ def main():
     ap.add_argument("--port", help="serial port of the Pico (default: found by USB VID)")
     ap.add_argument("--demo", action="store_true", help="demo pages instead of the Fenix")
     ap.add_argument("--test", action="store_true", help="show the firmware's test page")
+    ap.add_argument("--white", action="store_true", help="light the whole active area white (to measure it)")
     ap.add_argument("--power-ref", nargs="+", metavar="DATAREF",
                     help="Fenix datarefs meaning 'aircraft powered' (any non-zero = on); "
                          "default: a blank MCDU screen means off")
