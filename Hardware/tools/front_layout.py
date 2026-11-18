@@ -49,7 +49,9 @@ LSK_SIZE = (8.0, 5.0)
 FUNC_SIZE = (14.3, 9.0)   # manual 14.3 x 10; 9 tall leaves a 1.9 mm web at the 10.9 pitch (user, 2026-11-18)
 LETTER_SIZE = (9.7, 10.0)
 NUMBER_D = 9.5
-BRTDIM_SIZE = (9.0, 15.5)
+BRTDIM_SIZE = (9.0, 15.5)   # the whole split key (manual)
+BRTDIM_WEB = 1.9            # panel web between the BRT and DIM halves, as the function rows
+BRTDIM_HALF_H = (BRTDIM_SIZE[1] - BRTDIM_WEB) / 2
 
 # ---- indicator lights, read on the manual's front view (page 4, 130 dpi): FM1 IND RDY
 # (blank) FM2 in the top bezel, FAIL and FM upright on the left edge, MCDU MENU upright
@@ -84,9 +86,9 @@ def layout():
         items.append(dict(name=name, kind="func", x=x, y=y, w=FUNC_SIZE[0], h=FUNC_SIZE[1]))
     bx = m["BRT"][0]
     by = (m["BRT"][1] + m["DIM"][1]) / 2
-    for name, dy in (("BRT", -BRTDIM_SIZE[1] / 4), ("DIM", BRTDIM_SIZE[1] / 4)):
-        items.append(dict(name=name, kind="brtdim", x=bx, y=by + dy,
-                          w=BRTDIM_SIZE[0], h=BRTDIM_SIZE[1] / 2))
+    for name, sign in (("BRT", -1), ("DIM", 1)):
+        items.append(dict(name=name, kind="brtdim", x=bx, y=by + sign * (BRTDIM_HALF_H + BRTDIM_WEB) / 2,
+                          w=BRTDIM_SIZE[0], h=BRTDIM_HALF_H))
     for name in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "DOT", "0", "PLUSMINUS"):
         x, y = m[name]
         items.append(dict(name=name, kind="number", x=x, y=y, d=NUMBER_D))

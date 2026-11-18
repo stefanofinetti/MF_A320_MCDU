@@ -1,0 +1,454 @@
+"""Generate 3D Files/MCDU.FCStd: front panel, keys, PCB and the parts behind it.
+
+Run with FreeCADCmd (no GUI, no Save As dialog):
+  "C:\\Program Files\\FreeCAD 1.1\\bin\\freecadcmd.exe" Hardware\\tools\\freecad\\mcdu_model.py
+
+Project rules (CLAUDE.md): parts used more than once are driven by the Params spreadsheet;
+every solid is a PartDesign Body built from sketches inside an App::Part; only each
+Body's Tip is visible. The positions come from ../front_layout.py, the same table the PCB
+will use. Re-running rewrites the file; keep_gui keeps the user's colours.
+
+Axes: X to the right, Y up (layout y down becomes -Y), Z out of the panel towards the
+user. Z = 0 is the front face of the front panel. The unit spans X 0..146, Y -228..0.
+"""
+import os
+import sys
+
+import FreeCAD as App
+import Part
+import Sketcher
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+import front_layout as L  # noqa: E402
+import keep_gui  # noqa: E402
+
+OUT = os.path.join(HERE, "..", "..", "..", "3D Files", "MCDU.FCStd")
+OUT = os.path.normpath(OUT)
+V = App.Vector
+
+# ---------------------------------------------------------------- parameters
+# name, value (number or "=formula"), unit note
+PARAMS = [
+    ("unit_w", L.W, "outline width (WinCtrl MCDU-32)"),
+    ("unit_h", L.H, "outline height"),
+    ("unit_r", 3.0, "outline corner radius"),
+    ("pan_t", 2.0, "front panel thickness"),
+    ("hole_clr", 0.2, "gap round each key in its panel hole, per side"),
+    ("wall", 0.5, "key casing wall (black, stops light leaking sideways)"),
+    ("flange_ext", 0.5, "key flange / lip beyond the casing, per side (stop under the panel)"),
+    ("flange_t", 0.5, "thickness of the casing lip and of the clear flange"),
+    ("cap_up", 6.0, "casing top above the panel face (RMP button: 6)"),
+    ("block_top", 4.2, "clear block top above the panel face (RMP: 4.2)"),
+    ("layer_t", 1.6, "legend layer on the block (RMP: 1.6)"),
+    ("stem_d", 6.0, "upper stem diameter (RMP: 6)"),
+    ("stem_len", 5.0, "upper stem length below the flange (RMP: 5)"),
+    ("stem2_d", 4.5, "lower stem diameter, presses the switch (RMP: 4.5)"),
+    ("lsk_stem_d", 3.5, "LSK stem diameter (the LSK is only 5 tall)"),
+    ("glass_gap", 0.3, "display glass face below the panel's back face"),
+    ("mod_pcb_w", L.MOD_W, "display module PCB (caliper 2026-11-18)"),
+    ("mod_pcb_h", L.MOD_H, ""),
+    ("mod_pcb_t", 1.2, "module PCB thickness (seller)"),
+    ("mod_n", 5.3, "module: PCB back to glass face (caliper)"),
+    ("mod_back", 2.5, "module: tallest part on the back (caliper)"),
+    ("glass_w", 85.46, "glass (caliper)"),
+    ("glass_h", 56.63, ""),
+    ("hdr_strip", 2.3, "module header plastic strip (caliper)"),
+    ("sock_h", 8.5, "1x9 2.54 female socket on the main board"),
+    ("mod_stack", "=sock_h + hdr_strip + mod_n", "main board top to glass face"),
+    ("pcb_t", 1.6, "main board"),
+    ("pcb_top", "=-(pan_t + glass_gap + mod_stack)", "main board top face Z"),
+    ("pcb_w", 141.0, "main board outline (case inside 142 x 224 with 2 mm walls)"),
+    ("pcb_h", 223.0, ""),
+    ("sw_h", 5.0, "MJTP1230 actuator top above the board: MEASURE the real switch"),
+    ("sw_body", 6.0, "MJTP1230 body"),
+    ("sw_body_h", 3.5, "MJTP1230 body height"),
+    ("sw_act_d", 3.5, "MJTP1230 actuator diameter"),
+    ("lsk_sw_h", 4.3, "MJTP1243 actuator top above the board (KiCad model)"),
+    ("lsk_sw_w", 6.0, "MJTP1243 body along the key width"),
+    ("lsk_sw_d", 3.5, "MJTP1243 body across"),
+    ("lsk_act_d", 2.5, "MJTP1243 actuator"),
+    ("lsk_w", L.LSK_SIZE[0], "LSK casing outside"),
+    ("lsk_h", L.LSK_SIZE[1], ""),
+    ("func_w", L.FUNC_SIZE[0], "function key casing outside"),
+    ("func_h", L.FUNC_SIZE[1], ""),
+    ("let_w", L.LETTER_SIZE[0], "letter key casing outside"),
+    ("let_h", L.LETTER_SIZE[1], ""),
+    ("num_d", L.NUMBER_D, "number key casing outside (round)"),
+    ("bd_w", L.BRTDIM_SIZE[0], "BRT or DIM half key"),
+    ("bd_h", L.BRTDIM_HALF_H, "BRT and DIM halves, 1.9 mm web between them"),
+    ("boss_d", 6.0, "front panel boss for the main board screws (M2.5 insert)"),
+    ("pico_w", 21.0, "Raspberry Pi Pico"),
+    ("pico_l", 51.0, ""),
+    ("pico_t", 1.0, ""),
+    ("pico_parts", 1.4, "tallest part on the Pico (RP2040, crystal); the USB jack is 2.6"),
+    ("jack_w", 9.0, "PJ-102AH barrel jack"),
+    ("jack_l", 14.4, ""),
+    ("jack_h", 11.0, ""),
+]
+
+# key types: name, casing size expressions (w, h) or diameter, stem
+KEY_TYPES = {
+    "lsk": dict(w="lsk_w", h="lsk_h", stem="lsk"),
+    "func": dict(w="func_w", h="func_h", stem="std"),
+    "letter": dict(w="let_w", h="let_h", stem="std"),
+    "number": dict(d="num_d", stem="std"),
+    "brtdim": dict(w="bd_w", h="bd_h", stem="std"),
+}
+
+# main board screws into front panel bosses (layout coordinates, y down)
+BOSSES = [(25, 22), (121, 22), (20, 100), (126, 100), (8, 140), (131, 140),
+          (55.5, 222.5), (112, 222.5)]
+
+
+def P(name):
+    return "Params." + name
+
+
+# ---------------------------------------------------------------- helpers
+def xy_plane(body):
+    return [f for f in body.Origin.OriginFeatures if f.Role == "XY_Plane"][0]
+
+
+def new_sketch(body, name, z_expr=None, z=0.0):
+    sk = body.newObject("Sketcher::SketchObject", name)
+    sk.AttachmentSupport = [(xy_plane(body), "")]
+    sk.MapMode = "FlatFace"
+    sk.AttachmentOffset = App.Placement(V(0, 0, z), App.Rotation())
+    if z_expr:
+        sk.setExpression(".AttachmentOffset.Base.z", z_expr)
+    sk.Visibility = False
+    return sk
+
+
+def add_rect(sk, tag, w_expr, h_expr, w0=10.0, h0=10.0):
+    """Centred rectangle with its width / height bound to expressions."""
+    p = [V(-w0 / 2, -h0 / 2, 0), V(w0 / 2, -h0 / 2, 0), V(w0 / 2, h0 / 2, 0), V(-w0 / 2, h0 / 2, 0)]
+    i = [sk.addGeometry(Part.LineSegment(p[k], p[(k + 1) % 4]), False) for k in range(4)]
+    for k in range(4):
+        sk.addConstraint(Sketcher.Constraint("Coincident", i[k], 2, i[(k + 1) % 4], 1))
+    sk.addConstraint(Sketcher.Constraint("Horizontal", i[0]))
+    sk.addConstraint(Sketcher.Constraint("Horizontal", i[2]))
+    sk.addConstraint(Sketcher.Constraint("Vertical", i[1]))
+    sk.addConstraint(Sketcher.Constraint("Vertical", i[3]))
+    sk.addConstraint(Sketcher.Constraint("Symmetric", i[0], 1, i[1], 2, -1, 1))
+    cw = sk.addConstraint(Sketcher.Constraint("DistanceX", i[0], 1, i[0], 2, w0))
+    ch = sk.addConstraint(Sketcher.Constraint("DistanceY", i[1], 1, i[1], 2, h0))
+    sk.renameConstraint(cw, tag + "_w")
+    sk.renameConstraint(ch, tag + "_h")
+    sk.setExpression(".Constraints." + tag + "_w", w_expr)
+    sk.setExpression(".Constraints." + tag + "_h", h_expr)
+
+
+def add_circle(sk, tag, d_expr, d0=5.0):
+    c = sk.addGeometry(Part.Circle(V(0, 0, 0), V(0, 0, 1), d0 / 2), False)
+    sk.addConstraint(Sketcher.Constraint("Coincident", c, 3, -1, 1))
+    cd = sk.addConstraint(Sketcher.Constraint("Diameter", c, d0))
+    sk.renameConstraint(cd, tag + "_d")
+    sk.setExpression(".Constraints." + tag + "_d", d_expr)
+
+
+def add_outline(sk, d_expr=None, w_expr=None, h_expr=None, tag="o"):
+    if d_expr:
+        add_circle(sk, tag, d_expr)
+    else:
+        add_rect(sk, tag, w_expr, h_expr)
+
+
+def pad(body, name, sketch, length_expr):
+    f = body.newObject("PartDesign::Pad", name)
+    f.Profile = sketch
+    f.setExpression("Length", length_expr)
+    return f
+
+
+def finish(body):
+    """Only the Tip visible (project rule 3)."""
+    for o in body.Group:
+        if o.TypeId.startswith("PartDesign::") or o.TypeId.startswith("Sketcher::"):
+            o.Visibility = o is body.Tip
+    body.Visibility = True
+
+
+def new_part(doc, name, label=None):
+    part = doc.addObject("App::Part", name)
+    part.Label = label or name
+    return part
+
+
+def new_body(doc, part, name, label=None):
+    body = doc.addObject("PartDesign::Body", name)
+    body.Label = label or name
+    part.addObject(body)
+    return body
+
+
+# ---------------------------------------------------------------- params sheet
+def make_sheet(doc):
+    sh = doc.addObject("Spreadsheet::Sheet", "Params")
+    sh.set("A1", "name")
+    sh.set("B1", "value (mm)")
+    sh.set("C1", "note")
+    for r, (name, value, note) in enumerate(PARAMS, start=2):
+        sh.set(f"A{r}", name)
+        sh.set(f"B{r}", value if isinstance(value, str) else f"{value:g}")
+        sh.set(f"C{r}", note)
+        sh.setAlias(f"B{r}", name)
+    doc.recompute()
+    return sh
+
+
+# ---------------------------------------------------------------- keys
+def make_key(doc, kind, spec):
+    """One key type as the RMP V5 button: black casing, clear block, legend layer."""
+    part = new_part(doc, "Key_" + kind, "Key " + kind)
+    d = spec.get("d")
+    w, h = spec.get("w"), spec.get("h")
+
+    def outline(sk, tag, grow_expr):
+        if d:
+            add_circle(sk, tag, f"{P(d)} + {grow_expr}")
+        else:
+            add_rect(sk, tag, f"{P(w)} + {grow_expr}", f"{P(h)} + {grow_expr}")
+
+    # black casing: wall from the panel back face to cap_up, lip under the panel
+    casing = new_body(doc, part, f"Casing_{kind}", f"Casing {kind} (black)")
+    sk = new_sketch(casing, f"CasingSk_{kind}", f"-{P('pan_t')}")
+    outline(sk, "out", "0")
+    outline(sk, "in", f"-2 * {P('wall')}")
+    pad(casing, f"CasingPad_{kind}", sk, f"{P('pan_t')} + {P('cap_up')}")
+    sk = new_sketch(casing, f"LipSk_{kind}", f"-{P('pan_t')} - {P('flange_t')}")
+    outline(sk, "out", f"2 * {P('flange_ext')}")
+    outline(sk, "in", f"-2 * {P('wall')}")
+    casing.Tip = pad(casing, f"LipPad_{kind}", sk, P("flange_t"))
+    finish(casing)
+
+    # clear block: cap, flange under the lip, stem down to the switch actuator
+    block = new_body(doc, part, f"Block_{kind}", f"Block {kind} (clear)")
+    z_fl = f"-{P('pan_t')} - 2 * {P('flange_t')}"
+    sk = new_sketch(block, f"CapSk_{kind}", f"-{P('pan_t')} - {P('flange_t')}")
+    outline(sk, "cap", f"-2 * {P('wall')}")
+    pad(block, f"CapPad_{kind}", sk, f"{P('pan_t')} + {P('flange_t')} + {P('block_top')}")
+    sk = new_sketch(block, f"FlangeSk_{kind}", z_fl)
+    outline(sk, "fl", f"2 * {P('flange_ext')}")
+    last = pad(block, f"FlangePad_{kind}", sk, P("flange_t"))
+    sw_top = P("lsk_sw_h") if spec["stem"] == "lsk" else P("sw_h")
+    z_act = f"{P('pcb_top')} + {sw_top}"
+    if spec["stem"] == "lsk":
+        sk = new_sketch(block, f"StemSk_{kind}", z_act)
+        add_circle(sk, "stem", P("lsk_stem_d"))
+        last = pad(block, f"StemPad_{kind}", sk, f"({z_fl}) - ({z_act})")
+    else:
+        z_s1 = f"{z_fl} - {P('stem_len')}"
+        sk = new_sketch(block, f"Stem1Sk_{kind}", z_s1)
+        add_circle(sk, "stem1", P("stem_d"))
+        pad(block, f"Stem1Pad_{kind}", sk, P("stem_len"))
+        sk = new_sketch(block, f"Stem2Sk_{kind}", z_act)
+        add_circle(sk, "stem2", P("stem2_d"))
+        last = pad(block, f"Stem2Pad_{kind}", sk, f"({z_s1}) - ({z_act})")
+    block.Tip = last
+    finish(block)
+
+    # legend layer (white legend + black surround, printed multi-material)
+    layer = new_body(doc, part, f"Legend_{kind}", f"Legend layer {kind}")
+    sk = new_sketch(layer, f"LegendSk_{kind}", P("block_top"))
+    outline(sk, "lg", f"-2 * {P('wall')}")
+    layer.Tip = pad(layer, f"LegendPad_{kind}", sk, P("layer_t"))
+    finish(layer)
+    return part
+
+
+def make_switch(doc, kind):
+    """Placeholder of the tactile under a key: body and actuator."""
+    part = new_part(doc, "Switch_" + kind, "Switch " + ("MJTP1243" if kind == "lsk" else "MJTP1230"))
+    body = new_body(doc, part, "SwitchBody_" + kind)
+    sk = new_sketch(body, "SwBodySk_" + kind, P("pcb_top"))
+    if kind == "lsk":
+        add_rect(sk, "b", P("lsk_sw_w"), P("lsk_sw_d"))
+        h_body, act_d, top = "3", P("lsk_act_d"), P("lsk_sw_h")
+    else:
+        add_rect(sk, "b", P("sw_body"), P("sw_body"))
+        h_body, act_d, top = P("sw_body_h"), P("sw_act_d"), P("sw_h")
+    pad(body, "SwBodyPad_" + kind, sk, h_body)
+    sk = new_sketch(body, "SwActSk_" + kind, f"{P('pcb_top')} + {h_body}")
+    add_circle(sk, "a", act_d)
+    body.Tip = pad(body, "SwActPad_" + kind, sk, f"{top} - {h_body}")
+    finish(body)
+    return part
+
+
+# ---------------------------------------------------------------- front panel
+def rounded_rect(sk, x0, y0, x1, y1, r):
+    """Closed outline with arcs at the corners (plain geometry, regenerated by script)."""
+    pts = []
+    sk.addGeometry(Part.LineSegment(V(x0 + r, y0, 0), V(x1 - r, y0, 0)), False)
+    sk.addGeometry(Part.LineSegment(V(x1, y0 + r, 0), V(x1, y1 - r, 0)), False)
+    sk.addGeometry(Part.LineSegment(V(x1 - r, y1, 0), V(x0 + r, y1, 0)), False)
+    sk.addGeometry(Part.LineSegment(V(x0, y1 - r, 0), V(x0, y0 + r, 0)), False)
+    import math
+    for cx, cy, a0 in ((x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)):
+        sk.addGeometry(Part.ArcOfCircle(Part.Circle(V(cx, cy, 0), V(0, 0, 1), r),
+                                        math.radians(a0), math.radians(a0 + 90)), False)
+    return pts
+
+
+def plain_rect(sk, cx, cy, w, h):
+    p = [V(cx - w / 2, cy - h / 2, 0), V(cx + w / 2, cy - h / 2, 0), V(cx + w / 2, cy + h / 2, 0), V(cx - w / 2, cy + h / 2, 0)]
+    for k in range(4):
+        sk.addGeometry(Part.LineSegment(p[k], p[(k + 1) % 4]), False)
+
+
+def make_front_panel(doc, sh, items):
+    pan_t = sh.get("pan_t")
+    clr = sh.get("hole_clr")
+    part = new_part(doc, "FrontPanel", "Front panel")
+    body = new_body(doc, part, "PanelPlate", "Front panel plate")
+    sk = new_sketch(body, "PlateSk", f"-{P('pan_t')}")
+    rounded_rect(sk, 0, -L.H, L.W, 0, sh.get("unit_r"))
+    pad(body, "PlatePad", sk, P("pan_t"))
+    # holes: window, keys (casing + clearance), lights
+    sk = new_sketch(body, "HolesSk", z=0.0)
+    w0, y0, w1, y1 = L.WINDOW
+    plain_rect(sk, (w0 + w1) / 2, -(y0 + y1) / 2, w1 - w0, y1 - y0)
+    for it in items:
+        if it["kind"] == "number":
+            sk.addGeometry(Part.Circle(V(it["x"], -it["y"], 0), V(0, 0, 1), it["d"] / 2 + clr), False)
+        elif it["kind"] == "light":
+            plain_rect(sk, it["x"], -it["y"], it["w"], it["h"])
+        else:
+            plain_rect(sk, it["x"], -it["y"], it["w"] + 2 * clr, it["h"] + 2 * clr)
+    holes = body.newObject("PartDesign::Pocket", "HolesPocket")
+    holes.Profile = sk
+    holes.Type = "ThroughAll"
+    # bosses for the main board screws, from the panel back face down to the board
+    sk = new_sketch(body, "BossSk", P("pcb_top"))
+    for x, y in BOSSES:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), sh.get("boss_d") / 2), False)
+    bosses = pad(body, "BossPad", sk, f"-({P('pcb_top')}) - {P('pan_t')}")
+    body.Tip = bosses
+    finish(body)
+    return part
+
+
+# ---------------------------------------------------------------- board and parts behind
+def simple_body(doc, part, name, w_expr, h_expr, z_expr, t_expr, x=0.0, y=0.0, d_expr=None):
+    body = new_body(doc, part, name)
+    sk = new_sketch(body, name + "Sk", z_expr)
+    if d_expr:
+        add_circle(sk, "o", d_expr)
+    else:
+        add_rect(sk, "o", w_expr, h_expr)
+    body.Tip = pad(body, name + "Pad", sk, t_expr)
+    finish(body)
+    body.Placement = App.Placement(V(x, y, 0), App.Rotation())
+    return body
+
+
+def make_board(doc, sh):
+    part = new_part(doc, "MainBoard", "Main board (placeholder)")
+    body = new_body(doc, part, "Board", "Main board")
+    sk = new_sketch(body, "BoardSk", f"{P('pcb_top')} - {P('pcb_t')}")
+    add_rect(sk, "o", P("pcb_w"), P("pcb_h"))
+    pad(body, "BoardPad", sk, P("pcb_t"))
+    sk = new_sketch(body, "BoardHolesSk", P("pcb_top"))
+    for x, y in BOSSES:
+        sk.addGeometry(Part.Circle(V(x - L.W / 2, -y + L.H / 2, 0), V(0, 0, 1), 1.35), False)
+    holes = body.newObject("PartDesign::Pocket", "BoardHoles")
+    holes.Profile = sk
+    holes.Type = "ThroughAll"
+    body.Tip = holes
+    finish(body)
+    body.Placement = App.Placement(V(L.W / 2, -L.H / 2, 0), App.Rotation())
+    return part
+
+
+def make_display(doc, sh):
+    """Module as measured: PCB, glass, back parts, header strip and socket J1."""
+    part = new_part(doc, "Display", "Display module 3.5in (measured)")
+    mx, my = L.MOD_X, L.MOD_Y
+    cx, cy = mx + L.MOD_W / 2, -(my + L.MOD_H / 2)
+    z_back = f"{P('pcb_top')} + {P('sock_h')} + {P('hdr_strip')}"
+    simple_body(doc, part, "ModPcb", P("mod_pcb_w"), P("mod_pcb_h"), z_back, P("mod_pcb_t"), cx, cy)
+    gx = mx + 4.91 + 85.46 / 2
+    gy = -(my + 1.27 + 56.63 / 2)
+    simple_body(doc, part, "ModGlass", P("glass_w"), P("glass_h"), f"{z_back} + {P('mod_pcb_t')}",
+                f"{P('mod_n')} - {P('mod_pcb_t')}", gx, gy)
+    # back parts: a 70 x 40 zone under the glass, mod_back tall (FPC, ICs, LDO)
+    simple_body(doc, part, "ModBackParts", "70", "40", f"{z_back} - {P('mod_back')}", P("mod_back"), cx + 4, cy)
+    # header: pins along the left edge, pin 1 at the bottom (y 39.75 from the module top)
+    hx = mx + 1.15
+    hy = -(my + (39.75 + 19.43) / 2)
+    simple_body(doc, part, "HeaderStrip", "2.54", "22.86", f"{z_back} - {P('hdr_strip')}", P("hdr_strip"), hx, hy)
+    simple_body(doc, part, "SocketJ1", "2.54", "22.86", P("pcb_top"), P("sock_h"), hx, hy)
+    # four mounting standoffs (M2.5), module back to board
+    for i, (hxm, hym) in enumerate(((1.95, 5.55), (92.07, 5.55), (2.15, 53.62), (92.17, 53.72))):
+        simple_body(doc, part, f"Standoff{i + 1}", None, None, P("pcb_top"),
+                    f"{P('sock_h')} + {P('hdr_strip')}", mx + hxm, -(my + hym), d_expr="4.5")
+    return part
+
+
+def make_pico_and_jack(doc, sh):
+    part = new_part(doc, "Pico", "Raspberry Pi Pico (back of the board)")
+    # long axis vertical, USB end at the board's top edge (layout y 2.5)
+    y_top = 2.5
+    cy = -(y_top + 51.0 / 2)
+    z_under = f"{P('pcb_top')} - {P('pcb_t')} - {P('pico_t')}"
+    simple_body(doc, part, "PicoPcb", P("pico_w"), P("pico_l"), z_under, P("pico_t"), L.CX, cy)
+    simple_body(doc, part, "PicoParts", "18", "45", f"{z_under} - {P('pico_parts')}", P("pico_parts"), L.CX, cy - 2)
+    simple_body(doc, part, "PicoUsb", "8", "5.6", f"{z_under} - 2.6", "2.6", L.CX, -(y_top + 2.8 - 1.3))
+    jack = new_part(doc, "Jack", "12 V jack PJ-102AH (front of the board)")
+    simple_body(doc, jack, "JackBody", P("jack_w"), P("jack_l"), P("pcb_top"), P("jack_h"),
+                124.5, -(2.5 + 14.4 / 2))
+    return part, jack
+
+
+# ---------------------------------------------------------------- assembly
+def main():
+    gui = keep_gui.take(OUT)
+    if os.path.exists(OUT):
+        os.remove(OUT)
+    doc = App.newDocument("MCDU")
+    sh = make_sheet(doc)
+    items = L.layout()
+
+    masters = doc.addObject("App::DocumentObjectGroup", "Masters")
+    masters.Label = "Masters (one per key type, placed by the links)"
+    key_parts = {k: make_key(doc, k, spec) for k, spec in KEY_TYPES.items()}
+    sw_parts = {"lsk": make_switch(doc, "lsk"), "std": make_switch(doc, "std")}
+    for p in list(key_parts.values()) + list(sw_parts.values()):
+        masters.addObject(p)
+        p.Visibility = False
+    doc.recompute()
+
+    keys = doc.addObject("App::DocumentObjectGroup", "Keys")
+    switches = doc.addObject("App::DocumentObjectGroup", "Switches")
+    for it in items:
+        if it["kind"] == "light":
+            continue
+        kp = key_parts[it["kind"]]
+        lk = doc.addObject("App::Link", "K_" + it["name"])
+        lk.LinkedObject = kp
+        lk.Placement = App.Placement(V(it["x"], -it["y"], 0), App.Rotation())
+        keys.addObject(lk)
+        sp = sw_parts["lsk" if it["kind"] == "lsk" else "std"]
+        sl = doc.addObject("App::Link", "S_" + it["name"])
+        sl.LinkedObject = sp
+        sl.Placement = App.Placement(V(it["x"], -it["y"], 0), App.Rotation())
+        switches.addObject(sl)
+
+    make_front_panel(doc, sh, items)
+    make_board(doc, sh)
+    make_display(doc, sh)
+    make_pico_and_jack(doc, sh)
+    doc.recompute()
+
+    bad = [o.Name for o in doc.Objects if "Invalid" in o.State or "Error" in o.State]
+    doc.saveAs(OUT)
+    keep_gui.put(OUT, gui)
+    print("saved", OUT, "objects", len(doc.Objects))
+    print("errors:", bad if bad else "none")
+    print("pcb_top", sh.get("pcb_top"))
+
+
+main()

@@ -1,0 +1,131 @@
+"""Clearance check of the whole MCDU model (project RULE 1).
+
+  "C:\\Program Files\\FreeCAD 1.1\\bin\\freecadcmd.exe" Hardware\\tools\\freecad\\mcdu_clearance.py
+
+Loads 3D Files/MCDU.FCStd, takes every placed solid (each key link, each switch link, the
+front panel, the board, the display module parts, Pico, jack), measures every pair whose
+boxes come within 3 mm with distToShape, and prints the closest pairs and a table by
+category. Intended contacts are listed apart (key flange on the panel back, key stem on
+its own switch, parts on the board, module on its socket and standoffs).
+"""
+import itertools
+import os
+
+import FreeCAD as App
+import Part
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FILE = os.path.normpath(os.path.join(HERE, "..", "..", "..", "3D Files", "MCDU.FCStd"))
+NEAR = 3.0
+REPORT_BELOW = 1.0
+
+
+def solids(doc):
+    out = {}
+    for o in doc.Objects:
+        if o.TypeId == "App::Link" and o.Name[:2] in ("K_", "S_"):
+            out[o.Name] = Part.getShape(o)
+    for part in ("FrontPanel", "MainBoard", "Display", "Pico", "Jack"):
+        p = doc.getObject(part)
+        for b in p.Group:
+            if b.TypeId == "PartDesign::Body":
+                sh = Part.getShape(b)
+                if not sh.isNull():
+                    out[f"{part}.{b.Name}"] = sh
+    return out
+
+
+def category(name):
+    if name.startswith("K_LSK"):
+        return "LSK key"
+    if name.startswith("K_"):
+        return "key"
+    if name.startswith("S_"):
+        return "switch"
+    return name.split(".")[0]
+
+
+def intended(a, b):
+    na, nb = sorted((a, b))
+    pair = {na, nb}
+    ca, cb = category(na), category(nb)
+    # key flange rests on the panel's back face
+    if "FrontPanel.PanelPlate" in pair and ({ca, cb} & {"key", "LSK key"}):
+        return "flange on panel"
+    # stem rests on its own switch
+    if ca in ("key", "LSK key") and cb == "switch" and na[2:] == nb[2:]:
+        return "stem on its switch"
+    # board-mounted parts
+    if "MainBoard.Board" in pair:
+        other = nb if na == "MainBoard.Board" else na
+        if category(other) in ("switch", "Pico", "Jack") or other in (
+                "Display.SocketJ1", "FrontPanel.PanelPlate") or other.startswith("Display.Standoff"):
+            return "on the board"
+    if pair <= {"Display.SocketJ1", "Display.HeaderStrip", "Display.ModPcb"} or (
+            "Display.ModPcb" in pair and (nb.startswith("Display.Standoff") or na.startswith("Display.Standoff"))):
+        return "module mount"
+    if pair == {"Display.ModPcb", "Display.ModGlass"} or pair == {"Display.ModPcb", "Display.ModBackParts"}:
+        return "module itself"
+    if pair <= {"Pico.PicoPcb", "Pico.PicoParts", "Pico.PicoUsb"}:
+        return "Pico itself"
+    return None
+
+
+def main():
+    doc = App.openDocument(FILE)
+    doc.recompute()
+    sh = solids(doc)
+    names = sorted(sh)
+    boxes = {n: sh[n].BoundBox for n in names}
+    rows, contacts = [], []
+    for a, b in itertools.combinations(names, 2):
+        ba, bb = boxes[a], boxes[b]
+        bae = App.BoundBox(ba)
+        bae.enlarge(NEAR)
+        if not bae.intersect(bb):
+            continue
+        d = sh[a].distToShape(sh[b])[0]
+        why = intended(a, b)
+        if why:
+            contacts.append((d, a, b, why))
+            continue
+        if d <= NEAR:
+            # overlap check: a common volume means interference, not just touching
+            vol = 0.0
+            if d < 1e-6:
+                try:
+                    vol = sh[a].common(sh[b]).Volume
+                except Exception:
+                    vol = -1
+            rows.append((d, vol, a, b))
+    rows.sort()
+    print("\n=== closest pairs (not intended contacts) ===")
+    for d, vol, a, b in rows[:40]:
+        flag = "OVERLAP %.2f mm3" % vol if vol > 1e-6 else ("TOUCH" if d < 1e-6 else "")
+        print(f"{d:7.2f}  {a:28s} {b:28s} {flag}")
+    print("\n=== minimum by category pair ===")
+    best = {}
+    for d, vol, a, b in rows:
+        key = tuple(sorted((category(a), category(b))))
+        if key not in best or d < best[key][0]:
+            best[key] = (d, a, b, vol)
+    for key, (d, a, b, vol) in sorted(best.items(), key=lambda kv: kv[1][0]):
+        print(f"{d:7.2f}  {key[0]:12s} - {key[1]:12s}  ({a} / {b}){'  OVERLAP' if vol > 1e-6 else ''}")
+    print("\n=== intended contacts: checked for overlap ===")
+    worst = {}
+    for d, a, b, why in contacts:
+        vol = 0.0
+        if d < 1e-6:
+            try:
+                vol = sh[a].common(sh[b]).Volume
+            except Exception:
+                vol = -1
+        if why not in worst or vol > worst[why][0]:
+            worst[why] = (vol, d, a, b)
+    for why, (vol, d, a, b) in sorted(worst.items()):
+        print(f"{why:20s} worst overlap {vol:8.3f} mm3, distance {d:.2f}  ({a} / {b})")
+    n_bad = sum(1 for d, vol, a, b in rows if d < REPORT_BELOW)
+    print(f"\n{len(names)} solids, {len(rows)} near pairs, {n_bad} under {REPORT_BELOW} mm")
+
+
+main()

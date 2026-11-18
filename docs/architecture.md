@@ -568,6 +568,53 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
 * Waiting for: the display module measurements (`docs/measure_display.html`, local),
   then PCB and case in FreeCAD.
 
+## FreeCAD model, first version (2026-11-18)
+
+`3D Files/MCDU.FCStd`, written by `Hardware/tools/freecad/mcdu_model.py` with FreeCADCmd
+(no GUI, no Save As); positions from `front_layout.py`. **Regenerating rewrites the file**;
+`keep_gui.py` (copied from the Glareshield) keeps the user's colours and visibility.
+
+* **Params** spreadsheet holds every size (key types, stack, module, switches, board);
+  the key and switch bodies read it through expressions.
+* **Keys:** one App::Part per type (lsk, func, letter, number, brtdim) in the hidden
+  *Masters* group, each with three sketch-based Bodies as the RMP button: black casing
+  (0.5 wall, from the panel back face to 6 above the face, 0.5 lip under the panel), clear
+  block (cap to 4.2, flange under the lip, stem Ø6 × 5 then Ø4.5 down to the actuator; LSK
+  stem Ø3.5) and the 1.6 legend layer. 74 `App::Link`s (`K_<name>`) place them; 74 links
+  (`S_<name>`) place the switch placeholders.
+* **BRT / DIM:** two halves 9 × 6.8 with a 1.9 web (the first check found them
+  overlapping as two 7.75 halves).
+* **Z stack** (Z = 0 front face, + towards the user): panel 2.0; display glass 0.3 behind
+  the panel; module on its socket (8.5 + 2.3 + 5.3 = 16.1); **board top at Z −18.4**,
+  bottom −20.0; Pico flat on the back, down to −22.4 (USB −22.6); the 12 V jack on the
+  front of the board at the top right (11 tall, 2.1 under the panel).
+* **Front panel:** plate 146 × 228 R3 with the window, key holes (casing + 0.2 per side)
+  and light windows; eight Ø6 bosses from the panel down to the board for M2.5 screws at
+  (25, 22), (121, 22), (20, 100), (126, 100), (8, 140), (131, 140), (55.5, 222.5),
+  (112, 222.5) (layout coordinates).
+* **Board placeholder:** 141 × 223, holes at the bosses.
+* **Not modelled yet:** the case tray behind (walls, back with the 6 WinCtrl holes, USB
+  and jack openings), legends, LEDs, the desk stand.
+* **To measure:** the MJTP1230 actuator height above the board (`sw_h`, taken as 5.0).
+
+### Clearance check (`mcdu_clearance.py`, 2026-11-18)
+
+163 solids, every pair within 3 mm measured with `distToShape`; no overlap.
+
+| Pair | Min (mm) | Note |
+|---|---|---|
+| display glass – panel back face | 0.30 | designed gap (`glass_gap`) |
+| key – key (function rows, slew, BRT/DIM) | 0.80–0.90 | flanges under the panel; the casings are 1.8–1.9 apart, the panel web 1.4–1.5 |
+| LSK – LSK | 1.04 | flanges at the 7.04 pitch |
+| module glass – its own back parts / standoffs | 1.2 | inside the module model |
+| jack – panel | 2.1 | |
+| switch – switch | 2.70 | BRT / DIM |
+| everything else | > 3 | |
+
+Intended contacts checked for overlap (all 0 mm³): key flanges on the panel, stems on
+their switches, parts on the board, the module on its socket and standoffs. **The case
+tray is not in the check yet**: no part is ready to print.
+
 ## Keyboard (not designed)
 
 * 74 keys (above) and 7 indicator LEDs. The user knows the layout's quirks: go
