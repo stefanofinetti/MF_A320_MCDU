@@ -98,6 +98,8 @@ The venv in `Software/bridge/.venv` is already installed (2026-11-17). To rebuil
 - [ ] Panel tuning, if step 1 needed it, live from the PC:
   `.venv\Scripts\python mcdu_bridge.py --demo --invert 0 --madctl 0xE8` (any of the
   two options), then write the values that work into `config.h` and reflash.
+- [x] **Demo on the panel (2026-11-18):** pages and clock right, quality judged perfect by
+  the user; the panel goes dark about 15 s after the bridge is stopped (Ctrl+C).
 - [ ] Demo without the sim: `.venv\Scripts\python mcdu_bridge.py --demo`. The panel
   shows the demo pages and a clock that changes every second.
 - [ ] With the sim: load the Fenix, power the aircraft, run
