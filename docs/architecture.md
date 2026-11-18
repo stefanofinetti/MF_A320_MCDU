@@ -615,6 +615,31 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
   (25, 22), (121, 22), (20, 100), (126, 100), (8, 140), (131, 140), (55.5, 222.5),
   (112, 222.5) (layout coordinates).
 * **Board placeholder:** 141 × 223, holes at the bosses.
+* **Legends and dished keys (2026-11-18, the user's print method).** The keys print
+  **face up**, from the stem, with supports where needed, as the RMP buttons: the top
+  surface is the last thing printed, so the 0.2 nozzle gives clean legends also on a
+  curved top.
+  * **Square and round keys (letters, numbers, `/`, SP, OVFY, CLR) are dished**: a
+    sphere 0.5 deep at the centre (`dish_d`), level with the casing at the inner wall.
+    **The rectangular keys (function, BRT / DIM, LSK) are flat**, 0.2 under the casing top.
+  * **Layers of the top, following the surface:** a black layer 1.6 (`layer_t`) with the
+    legend cut through it; in the legend, **white for the top 0.24** (two 0.12 layers,
+    `white_t`) and **clear below it** down to the clear block, so the backlight lights the
+    legend and nothing else. The clear block's top follows the dish too.
+  * **Text:** B612 Bold (`3D Files/fonts/B612-Bold.ttf`, OFL), the WinCtrl / Fenix legends:
+    DIR, PROG, PERF, INIT, DATA, F-PLN, RAD NAV, FUEL PRED, SEC F-PLN, ATC COMM, MCDU MENU,
+    AIR PORT, the four arrows, BRT, DIM, letters, digits, `.`, `+/-`, `/`, SP, OVFY with Δ,
+    CLR; two blank keys; a 4 × 0.7 white bar on each LSK. Cap height 4.5 on letters and
+    digits, 2.1 to 2.6 on the function keys, shrunk to fit where needed.
+  * **Structure:** each key is its own App::Part `K_<name>` at its position: links to its
+    type's black casing and clear block (the Masters, still driven by Params) and its own
+    three bodies `KK_` (black layer), `KW_` (white legend), `KT_` (clear under the legend).
+    The dish spheres are computed from Params when the generator runs: re-run it after
+    changing `dish_d`, `layer_t`, `white_t` or a key size.
+  * Checked: 74 keys, every body valid; the layers of a key do not overlap one another;
+    dish depth on key A 0.50 at the centre. The file is about 20 MB (the letter outlines).
+  * View with the legends painted: `export_front_stl.py`, then `stl_heightmap.py ...
+    --overlay Hardware/front_with_keys_white.stl` (`Hardware/front_legends.png`).
 * **Case tray** (added 2026-11-18): 2 mm walls up to the panel's back face, 2 mm back;
   inner back 6.5 below the board, **outer back at Z −28.5, the WinCtrl's depth**.
   * Eight Ø6 tubes stand under the board at the panel bosses: one **M2.5 screw from the

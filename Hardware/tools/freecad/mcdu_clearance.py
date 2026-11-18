@@ -23,7 +23,7 @@ REPORT_BELOW = 1.0
 def solids(doc):
     out = {}
     for o in doc.Objects:
-        if o.TypeId == "App::Link" and o.Name[:2] in ("K_", "S_"):
+        if (o.TypeId == "App::Link" and o.Name[:2] == "S_") or (o.TypeId == "App::Part" and o.Name[:2] == "K_"):
             out[o.Name] = Part.getShape(o)
     for part in ("FrontPanel", "MainBoard", "Display", "Pico", "Jack", "Case", "Plugs"):
         p = doc.getObject(part)

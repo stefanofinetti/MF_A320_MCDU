@@ -45,8 +45,10 @@ PARAMS = [
     ("isl_h", 2.0, "raised island under the rectangular function keys (real: about 2)"),
     ("cap_func", "=isl_h + 1", "function key top: 1 above the island"),
     ("cap_bd", "=isl_h + 1", "BRT / DIM top: on the island too"),
-    ("legend_gap", 0.2, "legend layer top below the casing top (RMP: 0.2)"),
-    ("layer_t", 1.6, "legend layer on the block (RMP: 1.6)"),
+    ("legend_gap", 0.2, "flat keys: legend surface below the casing top (RMP: 0.2)"),
+    ("dish_d", 0.5, "concave top of the square and round keys: depth at the centre (sphere)"),
+    ("white_t", 0.24, "white legend: the top two 0.12 layers, following the surface"),
+    ("layer_t", 1.6, "black top layer, legends cut through it (RMP: 1.6)"),
     ("stem_d", 6.0, "upper stem diameter (RMP: 6)"),
     ("stem_len", 5.0, "upper stem length below the flange (RMP: 5)"),
     ("stem2_d", 4.5, "lower stem diameter, presses the switch (RMP: 4.5)"),
@@ -120,8 +122,8 @@ PARAMS = [
 KEY_TYPES = {
     "lsk": dict(w="lsk_w", h="lsk_h", stem="lsk", cap="cap_lsk"),
     "func": dict(w="func_w", h="func_h", stem="std", cap="cap_func"),
-    "letter": dict(w="let_w", h="let_h", stem="std", cap="cap_let"),
-    "number": dict(d="num_d", stem="std", cap="cap_num"),
+    "letter": dict(w="let_w", h="let_h", stem="std", cap="cap_let", dish=True),
+    "number": dict(d="num_d", stem="std", cap="cap_num", dish=True),
     "brtdim": dict(w="bd_w", h="bd_h", stem="std", cap="cap_bd"),
 }
 
@@ -239,13 +241,17 @@ def make_sheet(doc):
 
 
 # ---------------------------------------------------------------- keys
-def make_key(doc, kind, spec):
-    """One key type as the RMP V5 button: black casing, clear block, legend layer."""
+def make_key(doc, sh, kind, spec):
+    """One key type as the RMP V5 button: black casing and clear block. The top layers
+    (black, white legend, clear under the legend) are per key: make_key_instance."""
     part = new_part(doc, "Key_" + kind, "Key " + kind)
     d = spec.get("d")
     w, h = spec.get("w"), spec.get("h")
     cap = P(spec["cap"])
-    block_top = f"({cap} - {P('legend_gap')} - {P('layer_t')})"
+    if spec.get("dish"):
+        block_top = f"({cap} - {P('layer_t')})"   # edge height; the dish groove follows
+    else:
+        block_top = f"({cap} - {P('legend_gap')} - {P('layer_t')})"
 
     def outline(sk, tag, grow_expr):
         if d:
@@ -288,15 +294,213 @@ def make_key(doc, kind, spec):
         sk = new_sketch(block, f"Stem2Sk_{kind}", z_act)
         add_circle(sk, "stem2", P("stem2_d"))
         last = pad(block, f"Stem2Pad_{kind}", sk, f"({z_s1}) - ({z_act})")
+    if spec.get("dish"):
+        d = dish(sh, kind)
+        last = sphere_groove(block, f"BlockDish_{kind}", d, sh.get("layer_t"), above=True)
     block.Tip = last
     finish(block)
+    return part, casing, block
 
-    # legend layer (white legend + black surround, printed multi-material)
-    layer = new_body(doc, part, f"Legend_{kind}", f"Legend layer {kind}")
-    sk = new_sketch(layer, f"LegendSk_{kind}", block_top)
-    outline(sk, "lg", f"-2 * {P('wall')}")
-    layer.Tip = pad(layer, f"LegendPad_{kind}", sk, P("layer_t"))
-    finish(layer)
+
+# ---------------------------------------------------------------- legends and dish
+FONT = os.path.normpath(os.path.join(HERE, "..", "..", "..", "3D Files", "fonts", "B612-Bold.ttf"))
+
+# key name -> legend lines (the WinCtrl / Fenix MCDU); [] = blank key
+LEGENDS = {
+    "DIR": ["DIR"], "PROG": ["PROG"], "PERF": ["PERF"], "INIT": ["INIT"], "DATA": ["DATA"],
+    "BLANK1": [], "FPLN": ["F-PLN"], "RADNAV": ["RAD", "NAV"], "FUELPRED": ["FUEL", "PRED"],
+    "SECFPLN": ["SEC", "F-PLN"], "ATCCOMM": ["ATC", "COMM"], "MENU": ["MCDU", "MENU"],
+    "AIRPORT": ["AIR", "PORT"], "BLANK2": [], "SLEW_LEFT": ["\u2190"], "SLEW_UP": ["\u2191"],
+    "SLEW_RIGHT": ["\u2192"], "SLEW_DOWN": ["\u2193"], "BRT": ["BRT"], "DIM": ["DIM"],
+    "DOT": ["."], "PLUSMINUS": ["+/-"], "SLASH": ["/"], "SP": ["SP"], "OVFY": ["OVFY", "\u0394"],
+    "CLR": ["CLR"],
+}
+# cap height of the text (mm) by key type and line count; fitted to the key if wider
+TEXT_SIZE = {("func", 1): 2.6, ("func", 2): 2.1, ("brtdim", 1): 2.2, ("letter", 1): 4.5,
+             ("number", 1): 4.5, ("letter", 2): 2.2}
+ARROW_SIZE = 5.0
+_tmp = {}
+
+
+def legend_lines(it):
+    name = it["name"]
+    if it["kind"] == "lsk":
+        return "bar"
+    if name in LEGENDS:
+        return LEGENDS[name]
+    return [name]          # letters and digits
+
+
+def legend_geometry(sh, it):
+    """Centred sketch geometry of the key's legend, or [] for a blank key."""
+    import Draft
+    lines = legend_lines(it)
+    if lines == "bar":     # the LSK's white bar
+        w, h = 4.0, 0.7
+        p = [V(-w / 2, -h / 2, 0), V(w / 2, -h / 2, 0), V(w / 2, h / 2, 0), V(-w / 2, h / 2, 0)]
+        return [Part.LineSegment(p[k], p[(k + 1) % 4]) for k in range(4)]
+    if not lines:
+        return []
+    if "doc" not in _tmp:
+        _tmp["doc"] = App.newDocument("LegendTmp")
+    tmp = _tmp["doc"]
+    wall = sh.get("wall")
+    if it["kind"] == "number":
+        avail_w = avail_h = (it["d"] - 2 * wall) * 0.72
+    else:
+        avail_w, avail_h = it["w"] - 2 * wall - 1.2, it["h"] - 2 * wall - 1.2
+    arrows = all(ch in "\u2190\u2191\u2192\u2193" for ch in "".join(lines))
+    size = ARROW_SIZE if arrows else TEXT_SIZE.get((it["kind"], len(lines)), 2.2)
+    if it["name"] in ("SP", "CLR", "PLUSMINUS"):
+        size = 3.0
+    if it["name"] == "OVFY":
+        size = 2.0
+    for _ in range(6):
+        strings, shapes, gap = [], [], size * 0.45
+        for ln in lines:
+            s = Draft.make_shapestring(String=ln, FontFile=FONT, Size=size)
+            strings.append(s)
+        tmp.recompute()
+        boxes = [s.Shape.BoundBox for s in strings]
+        tot_h = sum(b.YLength for b in boxes) + gap * (len(lines) - 1)
+        max_w = max(b.XLength for b in boxes)
+        scale = min(1.0, avail_w / max_w, avail_h / tot_h)
+        if scale > 0.98:
+            break
+        for s in strings:
+            tmp.removeObject(s.Name)
+        size *= scale * 0.98
+    geo = []
+    y = tot_h / 2
+    for s, b in zip(strings, boxes):
+        dx = -(b.XMin + b.XMax) / 2
+        dy = y - b.YMax
+        y -= b.YLength + gap
+        sk = Draft.make_sketch(s, autoconstraints=False)
+        tmp.recompute()
+        for g in sk.Geometry:
+            g = g.copy()
+            g.translate(V(dx, dy, 0))
+            geo.append(g)
+    return geo
+
+
+def dish(sh, kind):
+    """Sphere of the concave top: centre height, radius, and the reach to cover the corners."""
+    spec = KEY_TYPES[kind]
+    cap = sh.get(spec["cap"])
+    dd = sh.get("dish_d")
+    if spec.get("d"):
+        a = (sh.get(spec["d"]) - 2 * sh.get("wall")) / 2
+        reach = a + 0.3
+    else:
+        a = (sh.get(spec["w"]) - 2 * sh.get("wall")) / 2
+        b = (sh.get(spec["h"]) - 2 * sh.get("wall")) / 2
+        a, reach = min(a, b), (a * a + b * b) ** 0.5 + 0.3
+    r = (a * a + dd * dd) / (2 * dd)
+    return dict(zc=cap - dd + r, r=r, reach=reach, top=cap, low=cap - dd)
+
+
+def sphere_groove(body, name, d, offset, above):
+    """Revolve away the material above (above=True) or below the sphere surface lowered
+    by `offset`: the surface z(r) = zc - offset - sqrt(R^2 - r^2)."""
+    import math
+    zc, r, rm = d["zc"] - offset, d["r"], d["reach"]
+
+    def s(x):
+        return zc - math.sqrt(r * r - x * x)
+    sk, loc, _ = xz_sketch(body, name + "Sk", 0.0)
+    zlim = d["top"] + 3.0 if above else d["low"] - offset - 30.0
+    a, m, b = loc(0, s(0)), loc(rm / 2, s(rm / 2)), loc(rm, s(rm))
+    c, e = loc(rm, zlim), loc(0, zlim)
+    sk.addGeometry(Part.Arc(a, m, b), False)
+    sk.addGeometry(Part.LineSegment(b, c), False)
+    sk.addGeometry(Part.LineSegment(c, e), False)
+    sk.addGeometry(Part.LineSegment(e, a), False)
+    g = body.newObject("PartDesign::Groove", name)
+    g.Profile = sk
+    g.ReferenceAxis = ([f for f in body.Origin.OriginFeatures if f.Role == "Z_Axis"][0], [""])
+    g.Angle = 360.0
+    return g
+
+
+def text_sketch(body, name, geo, z_expr):
+    sk = new_sketch(body, name, z_expr)
+    for g in geo:
+        sk.addGeometry(g.copy(), False)
+    return sk
+
+
+def make_key_instance(doc, sh, it, masters):
+    """One key: links to its type's casing and clear block, and its own top layers: black
+    layer with the legend cut through, white legend (top white_t), clear under the legend."""
+    kind, name = it["kind"], it["name"]
+    spec = KEY_TYPES[kind]
+    part = new_part(doc, "K_" + name, "Key " + name)
+    part.Placement = App.Placement(V(it["x"], -it["y"], 0), App.Rotation())
+    casing, block = masters[kind]
+    for tag, src in (("KC_", casing), ("KB_", block)):
+        lk = doc.addObject("App::Link", tag + name)
+        lk.LinkedObject = src
+        part.addObject(lk)
+    geo = legend_geometry(sh, it)
+    cap, lt, wt = P(spec["cap"]), P("layer_t"), P("white_t")
+    d = spec.get("d")
+    dished = spec.get("dish", False)
+
+    def outline(sk):
+        if d:
+            add_circle(sk, "o", f"{P(d)} - 2 * {P('wall')}")
+        else:
+            add_rect(sk, "o", f"{P(spec['w'])} - 2 * {P('wall')}", f"{P(spec['h'])} - 2 * {P('wall')}")
+
+    surf = f"({cap})" if dished else f"({cap} - {P('legend_gap')})"   # edge of the top surface
+    low = f"({surf} - {P('dish_d')})" if dished else surf               # its lowest point
+    dk = dish(sh, kind) if dished else None
+    # black layer
+    black = new_body(doc, part, f"KK_{name}", f"{name} black layer")
+    sk = new_sketch(black, f"KKSk_{name}", f"{low} - {lt} - 0.05")
+    outline(sk)
+    last = pad(black, f"KKPad_{name}", sk, f"{surf} - ({low}) + {lt} + 0.05")
+    if dished:
+        sphere_groove(black, f"KKTop_{name}", dk, 0.0, above=True)
+        last = sphere_groove(black, f"KKBot_{name}", dk, sh.get("layer_t"), above=False)
+    else:
+        last.setExpression("Length", lt)
+        sk.setExpression(".AttachmentOffset.Base.z", f"{surf} - {lt}")
+    if geo:
+        sk = text_sketch(black, f"KKTxt_{name}", geo, f"{surf} + 1")
+        last = black.newObject("PartDesign::Pocket", f"KKCut_{name}")
+        last.Profile = sk
+        last.Type = "ThroughAll"
+    black.Tip = last
+    finish(black)
+    if not geo:
+        return part
+    # white legend: the top white_t of the legend
+    white = new_body(doc, part, f"KW_{name}", f"{name} legend (white)")
+    if dished:
+        sk = text_sketch(white, f"KWSk_{name}", geo, f"{low} - {wt} - 0.05")
+        pad(white, f"KWPad_{name}", sk, f"{surf} - ({low}) + {wt} + 0.1")
+        sphere_groove(white, f"KWTop_{name}", dk, 0.0, above=True)
+        last = sphere_groove(white, f"KWBot_{name}", dk, sh.get("white_t"), above=False)
+    else:
+        sk = text_sketch(white, f"KWSk_{name}", geo, f"{surf} - {wt}")
+        last = pad(white, f"KWPad_{name}", sk, wt)
+    white.Tip = last
+    finish(white)
+    # clear under the legend, down to the clear block
+    clear = new_body(doc, part, f"KT_{name}", f"{name} legend fill (clear)")
+    if dished:
+        sk = text_sketch(clear, f"KTSk_{name}", geo, f"{low} - {lt} - 0.05")
+        pad(clear, f"KTPad_{name}", sk, f"{surf} - ({low}) + {lt} + 0.05")
+        sphere_groove(clear, f"KTTop_{name}", dk, sh.get("white_t"), above=True)
+        last = sphere_groove(clear, f"KTBot_{name}", dk, sh.get("layer_t"), above=False)
+    else:
+        sk = text_sketch(clear, f"KTSk_{name}", geo, f"{surf} - {lt}")
+        last = pad(clear, f"KTPad_{name}", sk, f"{lt} - {wt}")
+    clear.Tip = last
+    finish(clear)
     return part
 
 
@@ -641,9 +845,10 @@ def main():
 
     masters = doc.addObject("App::DocumentObjectGroup", "Masters")
     masters.Label = "Masters (one per key type, placed by the links)"
-    key_parts = {k: make_key(doc, k, spec) for k, spec in KEY_TYPES.items()}
+    made = {k: make_key(doc, sh, k, spec) for k, spec in KEY_TYPES.items()}
+    key_masters = {k: (m[1], m[2]) for k, m in made.items()}
     sw_parts = {"lsk": make_switch(doc, "lsk"), "std": make_switch(doc, "std")}
-    for p in list(key_parts.values()) + list(sw_parts.values()):
+    for p in [m[0] for m in made.values()] + list(sw_parts.values()):
         masters.addObject(p)
         p.Visibility = False
     doc.recompute()
@@ -653,11 +858,7 @@ def main():
     for it in items:
         if it["kind"] == "light":
             continue
-        kp = key_parts[it["kind"]]
-        lk = doc.addObject("App::Link", "K_" + it["name"])
-        lk.LinkedObject = kp
-        lk.Placement = App.Placement(V(it["x"], -it["y"], 0), App.Rotation())
-        keys.addObject(lk)
+        keys.addObject(make_key_instance(doc, sh, it, key_masters))
         sp = sw_parts["lsk" if it["kind"] == "lsk" else "std"]
         sl = doc.addObject("App::Link", "S_" + it["name"])
         sl.LinkedObject = sp
@@ -672,6 +873,8 @@ def main():
     make_plugs(doc, sh)
     doc.recompute()
 
+    if "doc" in _tmp:
+        App.closeDocument(_tmp["doc"].Name)
     bad = [o.Name for o in doc.Objects if "Invalid" in o.State or "Error" in o.State]
     doc.saveAs(OUT)
     keep_gui.put(OUT, gui)
