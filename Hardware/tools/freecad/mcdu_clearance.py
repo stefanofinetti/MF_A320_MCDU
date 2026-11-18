@@ -69,7 +69,7 @@ def intended(a, b):
     if pair <= {"Pico.PicoPcb", "Pico.PicoParts", "Pico.PicoUsb"}:
         return "Pico itself"
     if pair == {"Case.CaseTray", "FrontPanel.PanelPlate"}:
-        return "tray on panel"
+        return "tray on panel (walls, front screw columns)"
     if pair == {"Case.CaseTray", "MainBoard.Board"}:
         return "tubes on board"
     if pair == {"Pico.PicoUsb", "Plugs.UsbPlug"} or pair == {"Jack.JackBody", "Plugs.DcPlug"}:

@@ -79,6 +79,13 @@ PARAMS = [
     ("bd_w", L.BRTDIM_SIZE[0], "BRT or DIM half key"),
     ("bd_h", L.BRTDIM_HALF_H, "BRT and DIM halves, 1.9 mm web between them"),
     ("boss_d", 6.0, "front panel boss for the main board screws (M2.5 insert)"),
+    ("frame_h", 3.0, "raised frame on the panel face (screen panel, rails); keys stand 3 above it"),
+    ("bevel", 3.0, "45 degree chamfer round the screen window, in the raised frame"),
+    ("tick_w", 0.8, "LSK tick groove width"),
+    ("tick_dp", 0.5, "LSK tick groove depth"),
+    ("fs_seat_d", 7.0, "front screw head seat, down to the base plate"),
+    ("fs_hole_d", 3.4, "front mounting screw (M3) through the whole unit"),
+    ("fs_col_d", 6.0, "column round each front screw (panel boss, tray column); 0.4 clear of the side walls"),
     ("pico_w", 21.0, "Raspberry Pi Pico"),
     ("pico_l", 51.0, ""),
     ("pico_t", 1.0, ""),
@@ -115,7 +122,18 @@ KEY_TYPES = {
 }
 
 # main board screws into front panel bosses (layout coordinates, y down)
+BEVEL_TAPER = -45.0  # negative: the pocket narrows towards the glass (checked with bevel_probe 2026-11-18)
 JACK_X = 124.5
+# Front mounting screws, as the WinCtrl front view (page 4): through the whole unit, for a
+# future panel mount (the RMP has the same kind). Layout coordinates, y down.
+FRONT_SCREWS = [(5.4, 3.6), (140.6, 3.6), (5.4, 107.0), (140.6, 107.0), (8.6, 200.0), (136.5, 200.0)]
+# raised frame: outline minus the keyboard field (layout coordinates)
+FRAME_OUT = (1.5, 1.0, 144.5, 226.5)
+FIELD = (12.8, 110.0, 127.0, 219.8)
+# the two top screws sit in the tray's corner: their column is all tray, up to the panel
+FRONT_SCREWS_TOP = [s for s in FRONT_SCREWS if s[1] < 10]
+FRONT_SCREWS_LOW = [s for s in FRONT_SCREWS if s[1] >= 10]
+SENSORS = [(17.2, 5.9), (128.8, 5.9)]  # decorative light sensor rings (WinCtrl)
 PICO_Y_TOP = 3.5
 BOSSES = [(25, 22), (121, 22), (20, 100), (126, 100), (8, 140), (131, 140),
           (55.5, 222.5), (112, 222.5)]
@@ -319,17 +337,43 @@ def plain_rect(sk, cx, cy, w, h):
 
 
 def make_front_panel(doc, sh, items):
-    pan_t = sh.get("pan_t")
-    clr = sh.get("hole_clr")
+    """Base plate with a raised frame (screen panel, side and bottom rails) round a recessed
+    keyboard field; 45 degree bevel round the window; LSK tick grooves; seats for the front
+    mounting screws; bosses for the board screws and the front screws."""
+    g = sh.get
+    clr = g("hole_clr")
+    fh = g("frame_h")
     part = new_part(doc, "FrontPanel", "Front panel")
     body = new_body(doc, part, "PanelPlate", "Front panel plate")
     sk = new_sketch(body, "PlateSk", f"-{P('pan_t')}")
-    rounded_rect(sk, 0, -L.H, L.W, 0, sh.get("unit_r"))
+    rounded_rect(sk, 0, -L.H, L.W, 0, g("unit_r"))
     pad(body, "PlatePad", sk, P("pan_t"))
-    # holes: window, keys (casing + clearance), lights
-    sk = new_sketch(body, "HolesSk", z=0.0)
-    w0, y0, w1, y1 = L.WINDOW
-    plain_rect(sk, (w0 + w1) / 2, -(y0 + y1) / 2, w1 - w0, y1 - y0)
+    # raised frame
+    sk = new_sketch(body, "FrameSk", z=0.0)
+    x0, y0, x1, y1 = FRAME_OUT
+    rounded_rect(sk, x0, -y1, x1, -y0, g("unit_r"))
+    fx0, fy0, fx1, fy1 = FIELD
+    rounded_rect(sk, fx0, -fy1, fx1, -fy0, 2.0)
+    pad(body, "FramePad", sk, P("frame_h"))
+    # bosses down to the board: board screws and front screws
+    sk = new_sketch(body, "BossSk", P("pcb_top"))
+    for x, y in BOSSES:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("boss_d") / 2), False)
+    for x, y in FRONT_SCREWS_LOW:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_col_d") / 2), False)
+    pad(body, "BossPad", sk, f"-({P('pcb_top')}) - {P('pan_t')}")
+    # window bevel: from the frame top down to the base plate face, 45 degrees
+    w0, wy0, w1, wy1 = L.WINDOW
+    b = g("bevel")
+    sk = new_sketch(body, "BevelSk", P("frame_h"))
+    plain_rect(sk, (w0 + w1) / 2, -(wy0 + wy1) / 2, w1 - w0 + 2 * b, wy1 - wy0 + 2 * b)
+    bev = body.newObject("PartDesign::Pocket", "WindowBevel")
+    bev.Profile = sk
+    bev.setExpression("Length", P("frame_h"))
+    bev.TaperAngle = BEVEL_TAPER
+    # through holes: window, keys, lights, front screws
+    sk = new_sketch(body, "HolesSk", P("frame_h"))
+    plain_rect(sk, (w0 + w1) / 2, -(wy0 + wy1) / 2, w1 - w0, wy1 - wy0)
     for it in items:
         if it["kind"] == "number":
             sk.addGeometry(Part.Circle(V(it["x"], -it["y"], 0), V(0, 0, 1), it["d"] / 2 + clr), False)
@@ -337,15 +381,36 @@ def make_front_panel(doc, sh, items):
             plain_rect(sk, it["x"], -it["y"], it["w"], it["h"])
         else:
             plain_rect(sk, it["x"], -it["y"], it["w"] + 2 * clr, it["h"] + 2 * clr)
+    for x, y in FRONT_SCREWS:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_hole_d") / 2), False)
     holes = body.newObject("PartDesign::Pocket", "HolesPocket")
     holes.Profile = sk
     holes.Type = "ThroughAll"
-    # bosses for the main board screws, from the panel back face down to the board
-    sk = new_sketch(body, "BossSk", P("pcb_top"))
-    for x, y in BOSSES:
-        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), sh.get("boss_d") / 2), False)
-    bosses = pad(body, "BossPad", sk, f"-({P('pcb_top')}) - {P('pan_t')}")
-    body.Tip = bosses
+    # screw head seats down to the base plate face
+    sk = new_sketch(body, "SeatSk", P("frame_h"))
+    for x, y in FRONT_SCREWS:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_seat_d") / 2), False)
+    seats = body.newObject("PartDesign::Pocket", "ScrewSeats")
+    seats.Profile = sk
+    seats.setExpression("Length", P("frame_h"))
+    # LSK tick grooves from each LSK hole to the bevel, and the sensor rings
+    sk = new_sketch(body, "TickSk", P("frame_h"))
+    tw = g("tick_w")
+    for it in items:
+        if it["kind"] != "lsk":
+            continue
+        if it["x"] < L.CX:
+            a, c = it["x"] + it["w"] / 2 + clr + 1.0, w0 - b - 1.0
+        else:
+            a, c = w1 + b + 1.0, it["x"] - it["w"] / 2 - clr - 1.0
+        plain_rect(sk, (a + c) / 2, -it["y"], c - a, tw)
+    for x, y in SENSORS:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), 3.0), False)
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), 2.2), False)
+    ticks = body.newObject("PartDesign::Pocket", "TickGrooves")
+    ticks.Profile = sk
+    ticks.setExpression("Length", P("tick_dp"))
+    body.Tip = ticks
     finish(body)
     return part
 
@@ -373,6 +438,11 @@ def make_board(doc, sh):
     sk = new_sketch(body, "BoardHolesSk", P("pcb_top"))
     for x, y in BOSSES:
         sk.addGeometry(Part.Circle(V(x - L.W / 2, -y + L.H / 2, 0), V(0, 0, 1), 1.35), False)
+    for x, y in FRONT_SCREWS:
+        if y < 10:   # top corners: notch the board round the column
+            plain_rect(sk, x - L.W / 2, -y + L.H / 2, 2 * 5.0, 2 * (y + 3.5))
+        else:
+            sk.addGeometry(Part.Circle(V(x - L.W / 2, -y + L.H / 2, 0), V(0, 0, 1), sh.get("fs_hole_d") / 2), False)
     # notch in the top edge, in front of the Pico's USB receptacle
     nw, nd = sh.get("usb_notch_w"), sh.get("usb_notch_d")
     top = L.H / 2 - 2.5
@@ -467,6 +537,14 @@ def make_case(doc, sh):
     for x, y in BOSSES:
         sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("tube_d") / 2), False)
     pad(body, "TubePad", sk, f"{P('pcb_top')} - {P('pcb_t')} - {P('back_in')}")
+    sk = new_sketch(body, "FsColSk", P("back_in"))
+    for x, y in FRONT_SCREWS_LOW:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_col_d") / 2), False)
+    pad(body, "FsColPad", sk, f"{P('pcb_top')} - {P('pcb_t')} - {P('back_in')}")
+    sk = new_sketch(body, "FsColTopSk", P("back_in"))
+    for x, y in FRONT_SCREWS_TOP:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), 3.5), False)
+    pad(body, "FsColTopPad", sk, f"-{P('pan_t')} - {P('back_in')}")
     sk = new_sketch(body, "MntBossSk", P("back_in"))
     for x, y in L.HOLES:
         sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("mnt_boss_d") / 2), False)
@@ -474,6 +552,8 @@ def make_case(doc, sh):
     sk = new_sketch(body, "ScrewSk", f"-{P('pan_t')}")
     for x, y in BOSSES:
         sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m25_clear") / 2), False)
+    for x, y in FRONT_SCREWS:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_hole_d") / 2), False)
     f = body.newObject("PartDesign::Pocket", "ScrewHoles")
     f.Profile = sk
     f.Type = "ThroughAll"
