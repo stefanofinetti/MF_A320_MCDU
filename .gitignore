@@ -37,3 +37,7 @@ Hardware/front_relief.png
 *.FCBak
 Hardware/front_with_keys_white.stl
 Hardware/front_legends.png
+
+# printing exports
+STL Files/
+*.3mf
