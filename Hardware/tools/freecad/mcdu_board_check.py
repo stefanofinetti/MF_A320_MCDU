@@ -6,7 +6,7 @@
 
 The STEP replaces the board, switch, Pico placeholders of MCDU.FCStd. Parts with no 3D
 model in KiCad's library (the PJ-102AH jack, the MF-RHT050 fuse) are checked through the
-model's jack placeholder and a fuse box here. Every STEP solid is measured against the
+model's jack placeholder and a fuse box here (until 2026-11-18; now both have models). Every STEP solid is measured against the
 front panel, the case tray, every key, the display module, the plugs and the jack.
 Contacts that are meant (a stem on its switch, the module on its socket, the board on the
 panel bosses and the tray tubes) are listed apart.
@@ -37,14 +37,13 @@ print("board solid X %.1f..%.1f Y %.1f..%.1f Z %.2f..%.2f" % (
 
 others = {}
 for name in ("PanelPlate", "CaseTray", "ModPcb", "ModGlass", "ModBackParts", "HeaderStrip",
-             "Standoff1", "Standoff2", "Standoff3", "Standoff4", "UsbPlug", "DcPlug", "JackBody"):
+             "Standoff1", "Standoff2", "Standoff3", "Standoff4", "UsbPlug", "DcPlug"):
     others[name] = Part.getShape(doc.getObject(name))
 for o in doc.Objects:
     if o.TypeId == "App::Part" and o.Name.startswith("K_"):
         others[o.Name] = Part.getShape(o)
-# MF-RHT050 fuse: no KiCad model; radial disc about 7.4 wide, 3.1 thick, 12 tall
-f1 = Part.makeBox(7.4, 3.1, 12.0, V(113.0 - 3.7, -14.0 - 1.55, pcb_top))
-others["F1 (box)"] = f1
+# the jack (PJ-102A) and the fuse (MF-RHT050) now come with their 3D models, from the
+# Glareshield library: the model's jack placeholder is left out
 
 rows = []
 for i, s in enumerate(parts + [board]):

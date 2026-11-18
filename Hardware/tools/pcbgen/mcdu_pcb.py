@@ -164,8 +164,11 @@ def place_by_courtyard(ref, x0, y0, x1, y1, rot, back=False):
     return fp
 
 
-# jack: opening to the top edge, body x 120..129, from the board edge down
-place_by_courtyard("J2", 118.75, 2.0, 130.35, 18.1, rot=180)
+# jack (PJ-102A, the Glareshield footprint): at 0 deg its mouth faces up (-y), body from
+# local y -10.75 (mouth) to 3.75, x +-4.55. Mouth on the board's top edge, centred on the
+# tray's 12 V opening.
+j2 = k.put("J2", 0, 0, rot=0)
+j2.SetPosition(pcbnew.VECTOR2I(mm(50 + 124.5), mm(50 + BY0 + 10.75)))
 k.put("F1", 113.0, -14.0, rot=90)
 
 # ---- Pico on the back, USB up into the notch --------------------------------------------

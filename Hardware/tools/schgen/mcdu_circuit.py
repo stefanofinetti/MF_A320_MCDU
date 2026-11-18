@@ -23,7 +23,7 @@ SOIC16 = "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
 SIP9 = "Resistor_THT:R_Array_SIP9"
 SOCKET9 = "Connector_PinSocket_2.54mm:PinSocket_1x09_P2.54mm_Vertical"
-JACK = "Connector_BarrelJack:BarrelJack_CUI_PJ-102AH_Horizontal"
+JACK = "MCDU:Barrel_Jack_5.5mmODx2.1mmID_PJ-102A"   # the PJ-102A in hand: Glareshield GSV2 footprint and 3D model
 SOD123 = "Diode_SMD:D_SOD-123"
 SMA = "Diode_SMD:D_SMA_Handsoldering"
 # Keys 13-74: the RMP V5's 6 x 6 tactile (APEM MJTP1230, footprint copied from RMP V5
@@ -101,9 +101,12 @@ text("TLC5927 at 3.3 V, NO capacitor on R-EXT (OVHD v1 fault). R-EXT 2.2k: about
 text("/OE pulled up: indicators dark until the firmware drives GP22.", 290, 219, 1.5)
 
 # ---- 4. indicators ----------------------------------------------------
-text("4 · INDICATOR LIGHTS — one LED each, anode on +5V_USB, sunk by U4. Colours to check on the real MCDU.", 400, 18)
+text("4 · INDICATOR LIGHTS — one LED each, anode on +5V_USB, sunk by U4. Colours as the Fenix MCDU.", 400, 18)
+# colours read on the Fenix MCDU with the annunciator test (the user, 2026-11-18)
+IND_COLOUR = {"FM1": "amber", "IND": "amber", "RDY": "green", "FM2": "amber", "FAIL": "amber",
+              "FM": "white", "MENU": "white"}
 for i, n in enumerate(INDICATORS):
-    place("Device:LED", f"D{101 + i}", f"{n} colour TBD", LED1206, 410 + (i % 4) * 38, 45 + (i // 4) * 24,
+    place("Device:LED", f"D{101 + i}", f"{n} {IND_COLOUR[n]}", LED1206, 410 + (i % 4) * 38, 45 + (i // 4) * 24,
           {"2": "+5V_USB", "1": f"IND_{n}"})
 
 # ---- 5. key backlight power ------------------------------------------
@@ -111,7 +114,7 @@ text("5 · KEY BACKLIGHT — 12 V barrel jack, polyfuse, reverse-polarity P-MOSF
 text("12 V feeds only the LED strings; it shares GND with USB and never touches +5V_USB.", 400, 115, 1.5)
 place("Connector:Barrel_Jack_Switch", "J2", "12V IN", JACK, 410, 145, {"1": "+12V_IN", "2": "GND", "3": "NC"},
       desc="5.5 x 2.1 mm, centre positive")
-place("Device:Polyfuse", "F1", "MF-RHT050", "Fuse:Fuse_Bourns_MF-RHT050", 445, 140, {"1": "+12V_IN", "2": "+12V_F"})
+place("Device:Polyfuse", "F1", "MF-RHT050", "MCDU:Fuse_Bourns_MF-RHT050", 445, 140, {"1": "+12V_IN", "2": "+12V_F"})
 # References: D101-D107 indicators, D201+ backlight (no key diodes since 0.2).
 # Reverse polarity: P-MOSFET in the + line, drain to the input, source to the load; its body
 # diode conducts first, then the gate at half the input (10k / 10k) turns it fully on.
