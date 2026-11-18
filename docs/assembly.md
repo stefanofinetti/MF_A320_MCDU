@@ -102,6 +102,9 @@ The venv in `Software/bridge/.venv` is already installed (2026-11-17). To rebuil
   the user; the panel goes dark about 15 s after the bridge is stopped (Ctrl+C).
 - [ ] Demo without the sim: `.venv\Scripts\python mcdu_bridge.py --demo`. The panel
   shows the demo pages and a clock that changes every second.
+- [x] **With the sim (2026-11-18, MSFS 2024, Fenix):** dark cold & dark, lit with BAT1;
+  MCDU MENU and F-PLN shown with the right rows, colours and symbols. The user: it reads
+  "wonderfully well".
 - [ ] With the sim: load the Fenix, power the aircraft, run
   `.venv\Scripts\python mcdu_bridge.py`. The panel follows the CAPT MCDU; check a
   few pages against the iPad.

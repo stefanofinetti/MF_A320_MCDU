@@ -456,7 +456,12 @@ below makes the unit too complicated (panel between the LSK columns, a 100 × 55
 then the 3.5" with the LSKs at 7.04 mm (above) is the working design: firmware,
 bridge and schematic are built for it.
 
-**2026-11-18, the user:** the decision waits for the bench test, after seeing the real
+**2026-11-18, after the bench test with the live Fenix (F-PLN page):** the user finds
+the 3.5" panel reads "wonderfully well". The LSKs at 7.04 mm will be a bit tight, but
+**if no other hardware has to be bought, the 3.5" is acceptable**. Working decision:
+keep the 3.5" panel and design the keyboard around it; nothing is ordered.
+
+**2026-11-18, the user (before the test):** the decision waits for the bench test, after seeing the real
 Fenix pages on the 3.5" panel. The criterion is **comfortable to use**, not 100 %
 realistic: a smaller-than-real screen is fine if it reads well. Do not reopen the
 choice before he has seen it.
