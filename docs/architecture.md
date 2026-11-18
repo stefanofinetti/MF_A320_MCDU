@@ -682,10 +682,11 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
 
 ### Desk stand (2026-11-18, the user: "like the WinCtrl")
 
-The WinCtrl brackets (manual page 6: 158.9 × 57.4 × 32.5, a side plate whose sloped edge
-carries the unit) tilt the panel about **21°** from the desk. Ours: two printed side
+The WinCtrl manual (pages 12 and 15) has two desktop positions with the same bracket:
+**16° (recommended)** and 51° (nearly upright). First drawn at 21° from a misreading of the
+bracket drawing on page 6; **set to 16° by the user** (2026-11-18). Ours: two printed side
 brackets, `Stand/StandL` and `StandR` (mirror images, one body each, sizes in Params:
-`stand_angle` 21, `stand_h0` 10, `stand_t` 5, `stand_flange_w` 15 × `stand_flange_t` 4,
+`stand_angle` 16, `stand_h0` 5, `stand_t` 5, `stand_flange_w` 15 × `stand_flange_t` 4,
 `stand_cheek_x` 10, `stand_foot_w` 15 × `stand_foot_t` 3, `stand_web` 10):
 
 * a **flange** under the unit's back, the whole length, 15 wide from the side, with the
@@ -695,9 +696,11 @@ brackets, `Stand/StandL` and `StandR` (mirror images, one body each, sizes in Pa
   desk, a trapezoid with a lightening window (10 web);
 * a **foot** on the desk, 20 wide (cheek + 15 inwards), 3 thick, the whole length.
 
-The unit's back is 10 above the desk at the keyboard end, the top end 118 above it; the
-cables leave the top wall upwards, clear of the brackets. About 53 cm³ each (about 66 g
-of PLA at 100 %). Whole-unit check: the flanges sit on the tray's back (intended), no
+Heights above the desk at 16°: the back 5 at the keyboard end, **the near edge under the
+hand about 32** (the unit's 28.5 depth × cos 16° + 5: the same at any angle, and the
+WinCtrl's too); the far end 68 at the back, 95 at the front edge (228 × sin 16° = 63 + 5,
+then + 27 for the depth). The cables leave the top wall upwards, clear of the brackets.
+About 49 cm³ each (about 60 g of PLA at 100 %). Whole-unit check: the flanges sit on the tray's back (intended), no
 other contact, nothing else changes. Side view: `Hardware/stand_side.png` (not committed).
 
 ### Clearance check (`mcdu_clearance.py`, 2026-11-18)
