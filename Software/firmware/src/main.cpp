@@ -188,8 +188,7 @@ static void handleFrame() {
     case 'T':
       startupPage();
       redrawChanged(false);
-      level = BACKLIGHT_DEFAULT;
-      st7796::backlight(level);
+      st7796::backlight(level);  // keep the bridge's 'L' level (sent just before)
       lit = true;
       break;
     case 'O':
