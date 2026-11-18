@@ -705,6 +705,40 @@ needs its finishing.
   `A320-MCDU-SMD`) was moved to the Recycle Bin on 2026-11-17 at the user's request:
   this project starts from scratch.
 
+## Parts in stock from the Glareshield V2 order (2026-11-18)
+
+The user's real DigiKey cart for the Glareshield (`C:\Users\sfine\Downloads\DigiKey -
+Carrello.pdf`, 42 lines, 138.59 €) bought more than `BOM_Glareshield_V2_DigiKey.csv` says:
+that csv holds the exact board quantities, the cart the rounded-up ones. **Spare = cart −
+Glareshield boards** (usage from `BOM_Glareshield_V2.xlsx`, board sheets × copies). Use
+these first; anything else for the MCDU goes on a new DigiKey order.
+
+| Part (DigiKey MPN) | Cart | Glareshield | **Spare** |
+|---|---|---|---|
+| LED warm white ASMD-CWG7-NX7J2 (1206 pads) | 200 | 140 | **60** |
+| MLCC 100 nF 1206 CL31B104KBCNNNC | 50 | 27 | **23** |
+| MLCC 1 µF 1206 CL31B105KAHNNNE | 50 | 36 | **14** |
+| MLCC 10 µF 25 V 1206 CL31A106KAHNFNE | 50 | 42 | **8** |
+| MLCC 4.7 µF / 2.2 µF 1206 | 10 / 10 | 8 / 8 | **2 / 2** |
+| R 10k 1206 | 50 | 26 | **24** |
+| R 510R 1206 | 50 | 44 | **6** |
+| R 620R / 649R / 680R 1206 | 10 / 10 / 10 | 1 / 1 / 4 | **9 / 9 / 6** |
+| R 4.7k / 2.2k / 59k 1206 | 25 / 10 / 10 | 19 / 3 / 3 | **6 / 7 / 7** |
+| R 1k / 100R / 100k / 560k 1206 | 10 / 10 / 10 / 10 | 7 / 6 / 8 / 9 | **3 / 4 / 2 / 1** |
+| AO3400A N-MOSFET SOT-23 | 10 | 6 | **4** |
+| AO3401A P-MOSFET SOT-23 | 10 | 3 | **7** |
+| TLV75801P LDO SOT-23-5 | 5 | 3 | **2** |
+| USBLC6-2SC6 | 10 | 7 | **3** |
+| DRV5033AJ Hall switch | 5 | 3 | **2** |
+| USB-A vertical 105057 | 5 | 3 | **2** |
+| JST B4P-VH header | 10 | 7 | **3** |
+| CY7C65632 hub / toggle 100AWSP3T1B4M2RE | 2 / 5 | 1 / 4 | **1 / 1** |
+| 4609X SIP-9 10k, 74HC165, B340A (SS34), 1N4148W, BAT43W, SB560, MF-RHT070, 47 µF, 22 µF, 22 pF, G5V-2, crystal, VH housings, B5P-VH | — | — | **0** |
+
+Parts the Glareshield used but did not buy from DigiKey (in hand from earlier projects;
+quantities unknown, ask the user): MJTP1243, MF-RHT050, 100 µF / 25 V radial D6.3,
+TLC5927, green 1206 LEDs, PJ-102A jacks.
+
 ## Main board — schematic 0.1 (2026-11-17)
 
 `Hardware/MCDU_Main/MCDU_Main.kicad_sch` (+ `keys.kicad_sch`, `backlight.kicad_sch`),
