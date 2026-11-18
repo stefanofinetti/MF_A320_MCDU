@@ -425,6 +425,11 @@ below makes the unit too complicated (panel between the LSK columns, a 100 × 55
 then the 3.5" with the LSKs at 7.04 mm (above) is the working design: firmware,
 bridge and schematic are built for it.
 
+**2026-11-18, the user:** the decision waits for the bench test, after seeing the real
+Fenix pages on the 3.5" panel. The criterion is **comfortable to use**, not 100 %
+realistic: a smaller-than-real screen is fine if it reads well. Do not reopen the
+choice before he has seen it.
+
 Option studied, 5" 640 × 480 4:3 ("if I spend money I want the best result": 4:3
 like the original, no 16:9):
 
