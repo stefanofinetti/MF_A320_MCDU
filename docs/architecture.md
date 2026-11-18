@@ -204,7 +204,7 @@ the drawing is a seller's, not a datasheet.
   | Glass | left 4.91, right 4.45, top 1.27, bottom 1.27 from the PCB edges | x 4.91 … 90.37 (85.46 wide), y 1.27 … 57.90 (56.63) |
   | **Lit area** | left 3.3, right 8.4, top 3.3, bottom 3.3 from the glass edges | **x 8.21 … 81.97 (73.76), y 4.57 … 54.60 (50.03)**; centre x 45.09, i.e. **2.32 left of the PCB centre**, centred in y |
   | Holes | Ø2.9; edge gaps TL 0.5 / 4.1, TR 1.3 / 4.1, BL 0.7 / 4.1, BR 1.2 / 4.0 | centres TL (1.95, 5.55), TR (92.07, 5.55), BL (2.15, 53.62), BR (92.17, 53.72); beside the glass, on the unlit plastic border |
-  | Header | on the **left** edge, pin 1 at the **bottom** | row position to confirm (L, M) |
+  | Header | on the **left** edge, pin 1 at the **bottom**; row centre about 1 from the left edge, pin 1 centre 19 from the bottom (pins soldered, read with tolerance) | taken as centred on the short edge: **pin 1 at y 39.75, pin 9 at y 19.43** (x ≈ 1.0–1.3: check against the module before the board goes out) |
   | Thickness | PCB back to glass face 5.3; tallest part on the back 2.5 | |
   | Header pins (soldered pointing back) | 8 long from the PCB back, plastic strip 2.3 | |
 
