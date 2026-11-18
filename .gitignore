@@ -25,3 +25,6 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+
+# Test checklists for the user (docs/*.html): local only, see CLAUDE.md
+docs/*.html

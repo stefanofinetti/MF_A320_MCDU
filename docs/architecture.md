@@ -340,6 +340,41 @@ slew) are drawn as loose lines, so their CSV positions are the number labels of
 page 10 and are off by up to about 2.5 mm (LSK1L: label y 35.9, key 33.4). Use the
 table above for those until they are measured properly.
 
+### Real A320 MCDU, tape-measure photos (2026-11-18)
+
+Photos found by the user: `http://simpit.de/a320dim/a320co016.jpg` … `co019.jpg`
+(http only). Read on the full-size images; the tape lies on the bezel, so the
+recessed screen and the keys carry some parallax: **± 2 mm** on absolute positions,
+better on differences (pitches).
+
+* **co017** (tape vertical from the top edge, sharp) and **co018** (tape horizontal
+  from the left edge, just under the screen, sharp) are the good ones. **co016**
+  (horizontal across the keyboard) is soft and in strong perspective: pitches only.
+  **co019** is blurred and at an angle: unusable.
+* Outline: width about 143–146 (co018 gives 2 × 71.6 from the symmetric LSKs;
+  manual 146), height about 224–228 (co017; manual 228). Take the manual's
+  146 × 228.
+
+| Item (real MCDU) | Measured | Photo |
+|---|---|---|
+| Screen opening (black, outer edge), width | **100 mm**, x 21.5 … 121.6 from the left edge | co018 |
+| Screen opening, height | **100 mm**, y 6.9 … 106.8 from the top edge | co017 |
+| Lit area inside the opening (the lighter dark rectangle) | about 97 × 87 mm, y 16.3 … 103.2 | co017 |
+| LSK pitch (vertical) | **11.4 mm** (LSK1 37.5, LSK6 94.4 from the top) | co017 |
+| LSK1 / LSK6 against the opening | 30.6 below its top / 12.4 above its bottom | co017 |
+| LSK columns (centres) | 8.8 and 134.3 from the left edge; **±62.8 from the screen centre line** | co018 |
+| Screen centre line | 71.6 from the left edge (opening and LSKs agree) | co018 |
+| Function-key rows (DIR, F-PLN, AIRPORT, NEXT PAGE), centres | about 117, 130, 145, 159 from the top | co017 |
+| Letter rows (A … Z), centres | 147 … 214 from the top, **pitch 13.5 mm** | co017 |
+| Letter / number columns, pitch | about 14 mm (soft photo; manual 13.6–13.7) | co016 |
+
+* The LSK pitch (11.4) and the letter pitch (13.5–14) agree with the WinCtrl manual's
+  measures above, so the manual's key layout can be trusted for pitches.
+* The real screen opening is **about 100 × 100 mm** with a lit area of about
+  97 × 87, larger than the 100 × 77 read from the manual. Against the 3.5" panel's
+  73.4 × 49.0 active area this makes the gap bigger, not smaller (see the next
+  section and *Display choice*, still open).
+
 ### The 3.5" display against a real-size MCDU (2026-11-17)
 
 * The real screen window is about 100 × 77 mm; the 3.5" panel's active area is

@@ -11,6 +11,19 @@ At the start of every session and after every context compaction, read
 `docs/architecture.md` and `docs/assembly.md`. Keep them current with every decision,
 dated, the way the Glareshield V2 docs are kept.
 
+## Every test the user runs gets an HTML checklist (the user, 2026-11-18)
+
+For **every** test the user is asked to run, on the bench or in the sim, write a
+self-contained HTML page under `docs/` (like `docs/bench_test.html`), in Italian. It
+must give, step by step: what to power and what to unplug, what to wire (pin to pin),
+what to measure with the multimeter (range, where each probe goes, the expected value
+and what each reading means), every command to run (with a Copy button), what the
+result should look like, and fields for the readings plus a "Copia risultati" button.
+Ticks and readings saved in localStorage. This is **in addition** to updating
+`assembly.md` and `architecture.md`, never instead of them.
+The HTML pages are **not committed** (`docs/*.html` is in `.gitignore`): they are for
+the user now; whoever clones the project makes their own.
+
 ## RULE 1: ALWAYS CHECK THE CLEARANCES OF THE WHOLE, COMPLETE UNIT
 
 Once a case or bezel exists: check the complete unit, with everything in it (display
