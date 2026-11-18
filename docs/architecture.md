@@ -588,20 +588,26 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
   the panel; module on its socket (8.5 + 2.3 + 5.3 = 16.1); **board top at Z −18.4**,
   bottom −20.0; Pico flat on the back, down to −22.4 (USB −22.6); the 12 V jack on the
   front of the board at the top right (11 tall, 2.1 under the panel).
-* **Front panel, second version (2026-11-18, WinCtrl look; the user's FRAME_v1.stl read
-  for ideas only, not copied):** the 2 mm base plate keeps every hole; on its face a
-  **3 mm raised frame** (screen panel down to y 110, side rails, bottom rail, outline
-  inset 1.5) round a **recessed keyboard field** x 12.8 … 127, y 110 … 219.8 (R2). The
-  keys still stand 6 above the base, so 3 above the frame; nothing inside moved.
-  * **45° bevel** round the screen window, 3 wide, from the frame top to the base face.
-  * **LSK tick grooves** 0.8 × 0.5 from each LSK hole to the bevel.
-  * **Two decorative light-sensor rings** at (17.2, 5.9) and (128.8, 5.9).
+* **Front panel, third version (the user's corrections, 2026-11-18).** The second version
+  (raised 3 mm frame round a recessed keyboard field, keys 6 proud) had it backwards:
+  * **The face is flat**: no recessed keyboard field, no raised frame.
+  * **A raised island about 2 mm high under the rectangular function keys** (the two
+    function rows with BRT / DIM, and the AIRPORT and slew block under them on the left),
+    L-shaped, 1.5 beyond the key holes.
+  * **Keys stand low, as on the real MCDU:** function keys and BRT / DIM 1 mm above the
+    island (3 above the face); letters and numbers 1.8 above the face (real: 1.5 to 2);
+    LSKs 1.5. Each key type has its own height cell (`cap_func`, `cap_let`, `cap_num`,
+    `cap_lsk`, `cap_bd`); the legend layer stays 0.2 under the key top, the clear block
+    below it, the stems are unchanged.
+  * **45° bevel** 1.5 deep round the screen window, in the 2 mm plate.
+  * **LSK tick grooves** 0.8 × 0.5 from each LSK hole to the bevel; **decorative
+    light-sensor rings** at (17.2, 5.9) and (128.8, 5.9).
   * **Six front mounting screws (M3, Ø3.4 through the whole unit)** where the WinCtrl front
     view has its screws: (5.4, 3.6), (140.6, 3.6), (5.4, 107), (140.6, 107), (8.6, 200),
-    (136.5, 200). They are for a future panel mount, as on the RMP, not to hold the unit
-    together. Head seats Ø7 down to the base face. The top two run in a tray column from
-    the back up to the panel (the board is notched there); the other four in a Ø6 panel
-    boss down to the board and a Ø6 tray column under it (board hole Ø3.4).
+    (136.5, 200). For a future panel mount, as on the RMP, not to hold the unit together;
+    the heads sit on the face. The top two run in a tray column from the back up to the
+    panel (the board is notched there); the other four in a Ø6 panel boss down to the board
+    and a Ø6 tray column under it (board hole Ø3.4).
   * Relief view: `Hardware/tools/freecad/export_front_stl.py` then
     `Hardware/tools/stl_heightmap.py` (`Hardware/front_relief.png`, not committed).
 * **Front panel holes and bosses:** key holes (casing + 0.2 per side) and light windows;
@@ -631,7 +637,7 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
 ### Clearance check (`mcdu_clearance.py`, 2026-11-18)
 
 Whole unit with the case tray and both plugs (2026-11-18), checked again after the
-second front panel: 166 solids, every pair within 3 mm measured with `distToShape`; **no
+second and third front panels: 166 solids, every pair within 3 mm measured with `distToShape`; **no
 overlap**. The first run of the new front found the front-screw bosses overlapping the
 tray walls (286 mm³): the top two columns became tray-only, the others Ø6. Panel bosses
 against key stems and switches: 4.7 mm at least.

@@ -39,8 +39,13 @@ PARAMS = [
     ("wall", 0.5, "key casing wall (black, stops light leaking sideways)"),
     ("flange_ext", 0.5, "key flange / lip beyond the casing, per side (stop under the panel)"),
     ("flange_t", 0.5, "thickness of the casing lip and of the clear flange"),
-    ("cap_up", 6.0, "casing top above the panel face (RMP button: 6)"),
-    ("block_top", 4.2, "clear block top above the panel face (RMP: 4.2)"),
+    ("cap_let", 1.8, "letter key top above the panel face (real: 1.5 to 2)"),
+    ("cap_num", 1.8, "number key top above the panel face"),
+    ("cap_lsk", 1.5, "LSK top above the panel face"),
+    ("isl_h", 2.0, "raised island under the rectangular function keys (real: about 2)"),
+    ("cap_func", "=isl_h + 1", "function key top: 1 above the island"),
+    ("cap_bd", "=isl_h + 1", "BRT / DIM top: on the island too"),
+    ("legend_gap", 0.2, "legend layer top below the casing top (RMP: 0.2)"),
     ("layer_t", 1.6, "legend layer on the block (RMP: 1.6)"),
     ("stem_d", 6.0, "upper stem diameter (RMP: 6)"),
     ("stem_len", 5.0, "upper stem length below the flange (RMP: 5)"),
@@ -79,11 +84,10 @@ PARAMS = [
     ("bd_w", L.BRTDIM_SIZE[0], "BRT or DIM half key"),
     ("bd_h", L.BRTDIM_HALF_H, "BRT and DIM halves, 1.9 mm web between them"),
     ("boss_d", 6.0, "front panel boss for the main board screws (M2.5 insert)"),
-    ("frame_h", 3.0, "raised frame on the panel face (screen panel, rails); keys stand 3 above it"),
-    ("bevel", 3.0, "45 degree chamfer round the screen window, in the raised frame"),
+    ("isl_margin", 1.5, "island edge beyond the key holes"),
+    ("bevel", 1.5, "45 degree chamfer round the screen window, in the 2 mm plate"),
     ("tick_w", 0.8, "LSK tick groove width"),
     ("tick_dp", 0.5, "LSK tick groove depth"),
-    ("fs_seat_d", 7.0, "front screw head seat, down to the base plate"),
     ("fs_hole_d", 3.4, "front mounting screw (M3) through the whole unit"),
     ("fs_col_d", 6.0, "column round each front screw (panel boss, tray column); 0.4 clear of the side walls"),
     ("pico_w", 21.0, "Raspberry Pi Pico"),
@@ -114,11 +118,11 @@ PARAMS = [
 
 # key types: name, casing size expressions (w, h) or diameter, stem
 KEY_TYPES = {
-    "lsk": dict(w="lsk_w", h="lsk_h", stem="lsk"),
-    "func": dict(w="func_w", h="func_h", stem="std"),
-    "letter": dict(w="let_w", h="let_h", stem="std"),
-    "number": dict(d="num_d", stem="std"),
-    "brtdim": dict(w="bd_w", h="bd_h", stem="std"),
+    "lsk": dict(w="lsk_w", h="lsk_h", stem="lsk", cap="cap_lsk"),
+    "func": dict(w="func_w", h="func_h", stem="std", cap="cap_func"),
+    "letter": dict(w="let_w", h="let_h", stem="std", cap="cap_let"),
+    "number": dict(d="num_d", stem="std", cap="cap_num"),
+    "brtdim": dict(w="bd_w", h="bd_h", stem="std", cap="cap_bd"),
 }
 
 # main board screws into front panel bosses (layout coordinates, y down)
@@ -128,8 +132,6 @@ JACK_X = 124.5
 # future panel mount (the RMP has the same kind). Layout coordinates, y down.
 FRONT_SCREWS = [(5.4, 3.6), (140.6, 3.6), (5.4, 107.0), (140.6, 107.0), (8.6, 200.0), (136.5, 200.0)]
 # raised frame: outline minus the keyboard field (layout coordinates)
-FRAME_OUT = (1.5, 1.0, 144.5, 226.5)
-FIELD = (12.8, 110.0, 127.0, 219.8)
 # the two top screws sit in the tray's corner: their column is all tray, up to the panel
 FRONT_SCREWS_TOP = [s for s in FRONT_SCREWS if s[1] < 10]
 FRONT_SCREWS_LOW = [s for s in FRONT_SCREWS if s[1] >= 10]
@@ -242,6 +244,8 @@ def make_key(doc, kind, spec):
     part = new_part(doc, "Key_" + kind, "Key " + kind)
     d = spec.get("d")
     w, h = spec.get("w"), spec.get("h")
+    cap = P(spec["cap"])
+    block_top = f"({cap} - {P('legend_gap')} - {P('layer_t')})"
 
     def outline(sk, tag, grow_expr):
         if d:
@@ -249,12 +253,12 @@ def make_key(doc, kind, spec):
         else:
             add_rect(sk, tag, f"{P(w)} + {grow_expr}", f"{P(h)} + {grow_expr}")
 
-    # black casing: wall from the panel back face to cap_up, lip under the panel
+    # black casing: wall from the panel back face to the key top (cap_*), lip under the panel
     casing = new_body(doc, part, f"Casing_{kind}", f"Casing {kind} (black)")
     sk = new_sketch(casing, f"CasingSk_{kind}", f"-{P('pan_t')}")
     outline(sk, "out", "0")
     outline(sk, "in", f"-2 * {P('wall')}")
-    pad(casing, f"CasingPad_{kind}", sk, f"{P('pan_t')} + {P('cap_up')}")
+    pad(casing, f"CasingPad_{kind}", sk, f"{P('pan_t')} + {cap}")
     sk = new_sketch(casing, f"LipSk_{kind}", f"-{P('pan_t')} - {P('flange_t')}")
     outline(sk, "out", f"2 * {P('flange_ext')}")
     outline(sk, "in", f"-2 * {P('wall')}")
@@ -266,7 +270,7 @@ def make_key(doc, kind, spec):
     z_fl = f"-{P('pan_t')} - 2 * {P('flange_t')}"
     sk = new_sketch(block, f"CapSk_{kind}", f"-{P('pan_t')} - {P('flange_t')}")
     outline(sk, "cap", f"-2 * {P('wall')}")
-    pad(block, f"CapPad_{kind}", sk, f"{P('pan_t')} + {P('flange_t')} + {P('block_top')}")
+    pad(block, f"CapPad_{kind}", sk, f"{P('pan_t')} + {P('flange_t')} + {block_top}")
     sk = new_sketch(block, f"FlangeSk_{kind}", z_fl)
     outline(sk, "fl", f"2 * {P('flange_ext')}")
     last = pad(block, f"FlangePad_{kind}", sk, P("flange_t"))
@@ -289,7 +293,7 @@ def make_key(doc, kind, spec):
 
     # legend layer (white legend + black surround, printed multi-material)
     layer = new_body(doc, part, f"Legend_{kind}", f"Legend layer {kind}")
-    sk = new_sketch(layer, f"LegendSk_{kind}", P("block_top"))
+    sk = new_sketch(layer, f"LegendSk_{kind}", block_top)
     outline(sk, "lg", f"-2 * {P('wall')}")
     layer.Tip = pad(layer, f"LegendPad_{kind}", sk, P("layer_t"))
     finish(layer)
@@ -336,25 +340,40 @@ def plain_rect(sk, cx, cy, w, h):
         sk.addGeometry(Part.LineSegment(p[k], p[(k + 1) % 4]), False)
 
 
+def island_outline(items, clr, margin):
+    """L-shaped island round the function keys and BRT / DIM (layout coordinates):
+    the two function rows with BRT / DIM, and the AIRPORT and slew block under the left."""
+    def box(kinds, names=None):
+        sel = [it for it in items if it["kind"] in kinds and (names is None or it["name"] in names)]
+        return (min(it["x"] - it["w"] / 2 for it in sel) - clr - margin,
+                min(it["y"] - it["h"] / 2 for it in sel) - clr - margin,
+                max(it["x"] + it["w"] / 2 for it in sel) + clr + margin,
+                max(it["y"] + it["h"] / 2 for it in sel) + clr + margin)
+    rows = ("DIR", "PROG", "PERF", "INIT", "DATA", "BLANK1", "FPLN", "RADNAV", "FUELPRED",
+            "SECFPLN", "ATCCOMM", "MENU", "BRT", "DIM")
+    a = box(("func", "brtdim"), rows)
+    b = box(("func",), ("AIRPORT", "BLANK2", "SLEW_LEFT", "SLEW_UP", "SLEW_RIGHT", "SLEW_DOWN"))
+    x0 = min(a[0], b[0])
+    return [(x0, a[1]), (a[2], a[1]), (a[2], a[3]), (b[2], a[3]), (b[2], b[3]), (x0, b[3])]
+
+
 def make_front_panel(doc, sh, items):
-    """Base plate with a raised frame (screen panel, side and bottom rails) round a recessed
-    keyboard field; 45 degree bevel round the window; LSK tick grooves; seats for the front
-    mounting screws; bosses for the board screws and the front screws."""
+    """Flat 2 mm plate with a raised island under the rectangular function keys (as the
+    real MCDU), 45 degree bevel round the window, LSK tick grooves, sensor rings, through
+    holes for the front mounting screws; bosses for the board and front screws behind."""
     g = sh.get
     clr = g("hole_clr")
-    fh = g("frame_h")
     part = new_part(doc, "FrontPanel", "Front panel")
     body = new_body(doc, part, "PanelPlate", "Front panel plate")
     sk = new_sketch(body, "PlateSk", f"-{P('pan_t')}")
     rounded_rect(sk, 0, -L.H, L.W, 0, g("unit_r"))
     pad(body, "PlatePad", sk, P("pan_t"))
-    # raised frame
-    sk = new_sketch(body, "FrameSk", z=0.0)
-    x0, y0, x1, y1 = FRAME_OUT
-    rounded_rect(sk, x0, -y1, x1, -y0, g("unit_r"))
-    fx0, fy0, fx1, fy1 = FIELD
-    rounded_rect(sk, fx0, -fy1, fx1, -fy0, 2.0)
-    pad(body, "FramePad", sk, P("frame_h"))
+    # raised island under the function keys
+    sk = new_sketch(body, "IslandSk", z=0.0)
+    pts = [V(x, -y, 0) for x, y in island_outline(items, clr, g("isl_margin"))]
+    for k in range(len(pts)):
+        sk.addGeometry(Part.LineSegment(pts[k], pts[(k + 1) % len(pts)]), False)
+    pad(body, "IslandPad", sk, P("isl_h"))
     # bosses down to the board: board screws and front screws
     sk = new_sketch(body, "BossSk", P("pcb_top"))
     for x, y in BOSSES:
@@ -362,17 +381,17 @@ def make_front_panel(doc, sh, items):
     for x, y in FRONT_SCREWS_LOW:
         sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_col_d") / 2), False)
     pad(body, "BossPad", sk, f"-({P('pcb_top')}) - {P('pan_t')}")
-    # window bevel: from the frame top down to the base plate face, 45 degrees
+    # window bevel in the plate, 45 degrees, narrowing towards the glass
     w0, wy0, w1, wy1 = L.WINDOW
     b = g("bevel")
-    sk = new_sketch(body, "BevelSk", P("frame_h"))
+    sk = new_sketch(body, "BevelSk", z=0.0)
     plain_rect(sk, (w0 + w1) / 2, -(wy0 + wy1) / 2, w1 - w0 + 2 * b, wy1 - wy0 + 2 * b)
     bev = body.newObject("PartDesign::Pocket", "WindowBevel")
     bev.Profile = sk
-    bev.setExpression("Length", P("frame_h"))
+    bev.setExpression("Length", P("bevel"))
     bev.TaperAngle = BEVEL_TAPER
-    # through holes: window, keys, lights, front screws
-    sk = new_sketch(body, "HolesSk", P("frame_h"))
+    # through holes: window, keys, lights, front screws (from above the island)
+    sk = new_sketch(body, "HolesSk", P("isl_h"))
     plain_rect(sk, (w0 + w1) / 2, -(wy0 + wy1) / 2, w1 - w0, wy1 - wy0)
     for it in items:
         if it["kind"] == "number":
@@ -386,15 +405,8 @@ def make_front_panel(doc, sh, items):
     holes = body.newObject("PartDesign::Pocket", "HolesPocket")
     holes.Profile = sk
     holes.Type = "ThroughAll"
-    # screw head seats down to the base plate face
-    sk = new_sketch(body, "SeatSk", P("frame_h"))
-    for x, y in FRONT_SCREWS:
-        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_seat_d") / 2), False)
-    seats = body.newObject("PartDesign::Pocket", "ScrewSeats")
-    seats.Profile = sk
-    seats.setExpression("Length", P("frame_h"))
     # LSK tick grooves from each LSK hole to the bevel, and the sensor rings
-    sk = new_sketch(body, "TickSk", P("frame_h"))
+    sk = new_sketch(body, "TickSk", z=0.0)
     tw = g("tick_w")
     for it in items:
         if it["kind"] != "lsk":
