@@ -46,7 +46,7 @@ LSK_X = (CX - 63.0, CX + 63.0)
 LSK_SIZE = (8.0, 5.0)
 
 # ---- key sizes (manual front view, architecture.md)
-FUNC_SIZE = (14.3, 10.0)
+FUNC_SIZE = (14.3, 9.0)   # manual 14.3 x 10; 9 tall leaves a 1.9 mm web at the 10.9 pitch (user, 2026-11-18)
 LETTER_SIZE = (9.7, 10.0)
 NUMBER_D = 9.5
 BRTDIM_SIZE = (9.0, 15.5)

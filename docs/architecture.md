@@ -558,6 +558,11 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
   the manual's front view; lights where the WinCtrl front view has them (FM1 … FM2 at
   y 5.4, FAIL / FM upright at x 8.6, MCDU MENU upright at x 135.1). To review with the
   user before any model.
+* **Reviewed by the user (2026-11-18):** the **WinCtrl manual is the reference** for the
+  key layout (the simpit.de photos show a much older MCDU; WinCtrl may follow the other
+  maker's newer unit): numbers 2.8 mm below the K row, AIRPORT / blank, ← ↑, → ↓ as
+  drawn. **Function keys 14.3 × 9** (1.9 mm web between rows at the 10.9 pitch). The
+  21 mm band under the screen stays, so the holes and the panel layout do not move.
 * For the desk: a printed stand (feet or a tilted base) screwed to the same 6 holes,
   so the unit itself stays the cockpit-ready part.
 * Waiting for: the display module measurements (`docs/measure_display.html`, local),
