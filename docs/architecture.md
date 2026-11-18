@@ -739,6 +739,22 @@ Parts the Glareshield used but did not buy from DigiKey (in hand from earlier pr
 quantities unknown, ask the user): MJTP1243, MF-RHT050, 100 µF / 25 V radial D6.3,
 TLC5927, green 1206 LEDs, PJ-102A jacks.
 
+## Main board — schematic 0.2 (2026-11-18): parts from the Glareshield stock
+
+Changes from 0.1, to use the spares (table above) and save soldering:
+* **No key diodes** (74 × 1N4148W gone). The user: on an MCDU two keys are never pressed
+  together. Each column has a series resistor instead, R301–R306 680R and R307–R310 620R
+  (stock), so two keys of one row pressed together cannot short two 74HC595 outputs
+  (3.3 V / 1.3k = 2.5 mA). Three keys at the corners of a rectangle would show a ghost.
+* **No SIP-9 (RN1):** the rows use the RP2040's internal pull-downs (about 50k; with
+  680R in the column the row reads 3.26 V). The firmware must enable them.
+* **R1 (TLC5927 R-EXT) 2.2k** instead of 2k: about 8.6 mA per indicator.
+* **Reverse polarity: Q2 AO3401A** in the + line (drain to the fused input, source to
+  +12V_BL), gate at half the input through R5 / R6 10k (Vgs −6 V at 12 V) instead of the
+  SS34 (none in stock).
+* **C3 10 µF and C8, C9 10 µF / 25 V 1206** instead of the 47 µF and 100 µF electrolytics.
+* ERC clean (2026-11-18).
+
 ## Main board — schematic 0.1 (2026-11-17)
 
 `Hardware/MCDU_Main/MCDU_Main.kicad_sch` (+ `keys.kicad_sch`, `backlight.kicad_sch`),
