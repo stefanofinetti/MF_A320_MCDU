@@ -61,7 +61,7 @@ PARAMS = [
     ("pcb_top", "=-(pan_t + glass_gap + mod_stack)", "main board top face Z"),
     ("pcb_w", 141.0, "main board outline (case inside 142 x 224 with 2 mm walls)"),
     ("pcb_h", 223.0, ""),
-    ("sw_h", 5.0, "MJTP1230 actuator top above the board: MEASURE the real switch"),
+    ("sw_h", 5.0, "MJTP1230 actuator top above the board (measured by the user 2026-11-18)"),
     ("sw_body", 6.0, "MJTP1230 body"),
     ("sw_body_h", 3.5, "MJTP1230 body height"),
     ("sw_act_d", 3.5, "MJTP1230 actuator diameter"),

@@ -595,7 +595,7 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
 * **Board placeholder:** 141 × 223, holes at the bosses.
 * **Not modelled yet:** the case tray behind (walls, back with the 6 WinCtrl holes, USB
   and jack openings), legends, LEDs, the desk stand.
-* **To measure:** the MJTP1230 actuator height above the board (`sw_h`, taken as 5.0).
+* **MJTP1230 (6 × 6) actuator: 5.0 mm above the board**, measured by the user (2026-11-18).
 
 ### Clearance check (`mcdu_clearance.py`, 2026-11-18)
 
