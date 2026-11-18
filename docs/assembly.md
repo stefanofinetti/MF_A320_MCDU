@@ -28,6 +28,11 @@ on the user's PC only, not in git (see `CLAUDE.md`). This section stays the refe
   *Display*.
 - [x] **Regulator:** "6206 3.3", a 3.3 V LDO, so VCC takes 5 V (2026-11-17). A
   transistor marked Y1 (SS8050) sits near it, probably on BL.
+- [ ] **Headers (2026-11-18).** One Pico gets male headers on its underside for the
+  bench; **the other stays bare** for the main board, where it is soldered by its
+  castellations (requirement 1). The display gets its 9-pin male header **on the
+  back**, pins pointing away from the glass, so it plugs into J1 (a female socket)
+  on the board behind it.
 - [ ] **BL current test**, before wiring BL to the Pico: GND and VCC wired as below,
   multimeter on mA between display pin 8 (BL) and Pico pin 36 (3V3 OUT). The panel
   lights up white. A few mA: the Y1 transistor drives the backlight, wire BL to
