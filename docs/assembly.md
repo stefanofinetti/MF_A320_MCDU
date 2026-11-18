@@ -21,6 +21,10 @@ The firmware is built (`Software/firmware`), but it has never run on hardware. T
 step checks the panel, the wiring and the firmware settings before anything is drawn
 around them.
 
+**`docs/bench_test.html`** is the same test as a browser checklist for the bench (in
+Italian, 2026-11-18): every command to copy, every multimeter reading, the pinout, and
+fields for the results. Keep it in step with this section.
+
 - [x] **Header pin names** read on the board (2026-11-17), see `architecture.md`,
   *Display*.
 - [x] **Regulator:** "6206 3.3", a 3.3 V LDO, so VCC takes 5 V (2026-11-17). A
