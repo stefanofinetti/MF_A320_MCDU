@@ -55,6 +55,16 @@ PARAMS = [
     ("lsk_stem_d", 3.5, "LSK stem diameter (the LSK is only 5 tall)"),
     ("glass_gap", 0.3, "board placement: the glass 0.3 under the panel with the header fully in the socket"),
     ("mod_lift", "=glass_gap", "the spacers lift the module this much off the socket: the glass rests on the panel"),
+    ("stand_angle", 21.0, "desk stand: panel face tilted from the desk (WinCtrl bracket: about 21)"),
+    ("stand_h0", 10.0, "desk stand: lowest point of the unit's back above the desk"),
+    ("stand_t", 5.0, "desk stand: side cheek thickness"),
+    ("stand_flange_w", 15.0, "desk stand: flange under the unit's back, from the unit's side"),
+    ("stand_flange_t", 4.0, "desk stand: flange thickness"),
+    ("stand_cheek_x", 10.0, "desk stand: cheek from the unit's side, clear of the M4 screw column"),
+    ("stand_foot_w", 15.0, "desk stand: foot on the desk, inwards from the cheek"),
+    ("stand_foot_t", 3.0, "desk stand: foot thickness"),
+    ("stand_web", 10.0, "desk stand: frame width round the cheek's lightening window"),
+    ("m4_csk_d", 8.4, "M4 countersunk head, in the flange's underside"),
     ("spacer_d", 5.0, "display spacer, board to module back, one under each module hole"),
     ("spacer_peg_d", 2.5, "peg into the module's 2.9 hole"),
     ("spacer_peg_h", 1.0, "peg height (module PCB 1.2)"),
@@ -898,6 +908,108 @@ def make_plugs(doc, sh):
     return part
 
 
+# ---------------------------------------------------------------- desk stand
+def yz_sketch(body, name, x_global):
+    """Sketch on the body's YZ plane moved to X = x_global, a mapper from global (Y, Z) to
+    sketch coordinates and the sign of the sketch normal on X."""
+    yz = [f for f in body.Origin.OriginFeatures if f.Role == "YZ_Plane"][0]
+    sk = body.newObject("Sketcher::SketchObject", name)
+    sk.AttachmentSupport = [(yz, "")]
+    sk.MapMode = "FlatFace"
+    n = yz.Placement.Rotation.multVec(V(0, 0, 1))
+    sk.AttachmentOffset = App.Placement(V(0, 0, x_global / n.x), App.Rotation())
+    sk.Visibility = False
+    inv = yz.Placement.multiply(sk.AttachmentOffset).inverse()
+
+    def local(Y, Z):
+        v = inv.multVec(V(x_global, Y, Z))
+        return V(v.x, v.y, 0)
+    return sk, local, (1 if n.x > 0 else -1)
+
+
+def polygon(sk, pts):
+    for k in range(len(pts)):
+        sk.addGeometry(Part.LineSegment(pts[k], pts[(k + 1) % len(pts)]), False)
+
+
+def make_stand(doc, sh):
+    """Two printed side brackets for the desk, like the WinCtrl's: the unit's back screwed
+    (M4, countersunk from below) on a flange that follows the back, a side cheek down to the
+    desk and a foot on the desk. Everything is a Y-Z profile padded along X.
+
+    Frame: the desk's up direction in unit axes is u = (0, sin a, cos a) (a = stand_angle:
+    the face tilted a from the desk, the unit's top end up). The desk plane is u . p = d0,
+    stand_h0 under the unit's back at its bottom end."""
+    import math
+    g = sh.get
+    a = math.radians(g("stand_angle"))
+    s, c = math.sin(a), math.cos(a)
+    back = g("back_out")
+    d0 = -L.H * s + back * c - g("stand_h0")
+
+    def z_desk(Y, lift=0.0):                 # Z of the desk plane (raised by lift) at Y
+        return (d0 + lift - Y * s) / c
+
+    fz0, fz1 = back - g("stand_flange_t"), back
+    part = new_part(doc, "Stand", "Desk stand (print one of each)")
+    bodies = []
+    for side in ("L", "R"):
+        sign = 1 if side == "L" else -1
+        x_out = 0.0 if side == "L" else L.W              # the unit's side
+        body = new_body(doc, part, "Stand" + side, f"Desk stand {side}")
+        fw, cx, ct = g("stand_flange_w"), g("stand_cheek_x"), g("stand_t")
+        fx = x_out + sign * fw                            # flange: from the side inwards
+        # flange under the back, the unit's whole length
+        sk, loc, n = yz_sketch(body, f"FlangeSk{side}", min(x_out, fx))
+        polygon(sk, [loc(0, fz0), loc(-L.H, fz0), loc(-L.H, fz1), loc(0, fz1)])
+        f = pad(body, f"FlangePad{side}", sk, str(fw))
+        f.Reversed = n < 0
+        # cheek from the flange down to the desk, with a lightening window
+        cx0 = x_out + sign * cx
+        cx1 = cx0 + sign * ct
+        sk, loc, n = yz_sketch(body, f"CheekSk{side}", min(cx0, cx1))
+        outer = [(0, fz0), (-L.H, fz0), (-L.H, z_desk(-L.H)), (0, z_desk(0))]
+        polygon(sk, [loc(*q) for q in outer])
+        # window: the cheek less a web all round; it ends where it would be under 5 tall
+        w, lift = g("stand_web"), g("stand_web") + g("stand_foot_t")
+        y_top = -w
+        y_end = (d0 + lift - c * (fz0 - w - 5)) / s
+        if y_end < y_top - 10:
+            polygon(sk, [loc(y_top, fz0 - w), loc(y_end, fz0 - w), loc(y_end, fz0 - w - 5),
+                         loc(y_top, z_desk(y_top, lift))])
+        f = pad(body, f"CheekPad{side}", sk, str(ct))
+        f.Reversed = n < 0
+        # foot on the desk, inwards from the cheek
+        ft, fwid = g("stand_foot_t"), g("stand_foot_w")
+        foot_x0 = cx0                                     # outer face of the cheek, inwards
+        sk, loc, n = yz_sketch(body, f"FootSk{side}", min(foot_x0, foot_x0 + sign * (ct + fwid)))
+        polygon(sk, [loc(0, z_desk(0)), loc(-L.H, z_desk(-L.H)), loc(-L.H, z_desk(-L.H, ft)), loc(0, z_desk(0, ft))])
+        f = pad(body, f"FootPad{side}", sk, str(ct + fwid))
+        f.Reversed = n < 0
+        # M4 holes at the unit's three holes on this side, countersunk from below
+        hx = [hx for hx, hy in L.HOLES if (hx < L.CX) == (side == "L")]
+        sk = new_sketch(body, f"StandHoleSk{side}", f"{P('back_out')} + 1")
+        for x, y in L.HOLES:
+            if (x < L.CX) == (side == "L"):
+                sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m4_clear") / 2), False)
+        hp = body.newObject("PartDesign::Pocket", f"StandHoles{side}")
+        hp.Profile = sk
+        hp.setExpression("Length", f"{P('stand_flange_t')} + 1")
+        sk = new_sketch(body, f"StandCskSk{side}", f"{P('back_out')} - {P('stand_flange_t')}")
+        for x, y in L.HOLES:
+            if (x < L.CX) == (side == "L"):
+                sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m4_csk_d") / 2), False)
+        csk = body.newObject("PartDesign::Pocket", f"StandCsk{side}")
+        csk.Profile = sk
+        csk.Reversed = True                              # into the flange, upwards
+        csk.Length = 2.2
+        csk.TaperAngle = -45.0
+        body.Tip = csk
+        finish(body)
+        bodies.append(body)
+    return part
+
+
 # ---------------------------------------------------------------- assembly
 def main():
     gui = keep_gui.take(OUT)
@@ -927,6 +1039,7 @@ def main():
     make_display(doc, sh)
     make_case(doc, sh)
     make_plugs(doc, sh)
+    make_stand(doc, sh)
     doc.recompute()
 
     if "doc" in _tmp:

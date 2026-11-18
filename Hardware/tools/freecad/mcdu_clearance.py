@@ -25,7 +25,7 @@ def solids(doc):
     for o in doc.Objects:
         if o.TypeId == "App::Part" and o.Name[:2] == "K_":
             out[o.Name] = Part.getShape(o)
-    for part in ("FrontPanel", "Display", "Case", "Plugs"):
+    for part in ("FrontPanel", "Display", "Case", "Plugs", "Stand"):
         p = doc.getObject(part)
         for b in p.Group:
             if b.TypeId in ("PartDesign::Body", "App::Link"):
@@ -93,6 +93,8 @@ def intended(a, b, sh=None):
         return "module itself"
     if pair <= {"Pico.PicoPcb", "Pico.PicoParts", "Pico.PicoUsb"}:
         return "Pico itself"
+    if "Case.CaseTray" in pair and (na.startswith("Stand.") or nb.startswith("Stand.")):
+        return "stand flange on the back"
     if pair == {"Case.CaseTray", "FrontPanel.PanelPlate"}:
         return "tray on panel (walls, front screw columns)"
     if pair == {"Case.CaseTray", "MainBoard.Board"}:

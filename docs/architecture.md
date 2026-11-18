@@ -680,6 +680,26 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
   the glass. Assembly: screw the spacers to the board, set the module on their pegs and in
   the socket, then fit the board to the panel.
 
+### Desk stand (2026-11-18, the user: "like the WinCtrl")
+
+The WinCtrl brackets (manual page 6: 158.9 × 57.4 × 32.5, a side plate whose sloped edge
+carries the unit) tilt the panel about **21°** from the desk. Ours: two printed side
+brackets, `Stand/StandL` and `StandR` (mirror images, one body each, sizes in Params:
+`stand_angle` 21, `stand_h0` 10, `stand_t` 5, `stand_flange_w` 15 × `stand_flange_t` 4,
+`stand_cheek_x` 10, `stand_foot_w` 15 × `stand_foot_t` 3, `stand_web` 10):
+
+* a **flange** under the unit's back, the whole length, 15 wide from the side, with the
+  three **M4 holes** of that side, **countersunk from below** (Ø8.4, 90°): the screws go into
+  the tray's M4 inserts. Fit the brackets with the unit face down, then stand it up;
+* a **cheek** 5 thick, 10 in from the unit's side (clear of the screw column), down to the
+  desk, a trapezoid with a lightening window (10 web);
+* a **foot** on the desk, 20 wide (cheek + 15 inwards), 3 thick, the whole length.
+
+The unit's back is 10 above the desk at the keyboard end, the top end 118 above it; the
+cables leave the top wall upwards, clear of the brackets. About 53 cm³ each (about 66 g
+of PLA at 100 %). Whole-unit check: the flanges sit on the tray's back (intended), no
+other contact, nothing else changes. Side view: `Hardware/stand_side.png` (not committed).
+
 ### Clearance check (`mcdu_clearance.py`, 2026-11-18)
 
 With the real board (922 solids, the STEP's parts one by one; the board's own parts
