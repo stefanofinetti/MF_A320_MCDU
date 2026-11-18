@@ -878,6 +878,9 @@ def main():
     bad = [o.Name for o in doc.Objects if "Invalid" in o.State or "Error" in o.State]
     doc.saveAs(OUT)
     keep_gui.put(OUT, gui)
+    # the old GUI part hides the new tips: show every body's tip, hide the rest
+    keep_gui.show_tips(OUT, {o.Name: (o.Tip.Name, [f.Name for f in o.Group])
+                             for o in doc.Objects if o.TypeId == "PartDesign::Body" and o.Tip})
     print("saved", OUT, "objects", len(doc.Objects))
     print("errors:", bad if bad else "none")
     print("pcb_top", sh.get("pcb_top"))
