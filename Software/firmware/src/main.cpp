@@ -131,8 +131,7 @@ static void startupPage() {
   putText(6, 0, symbols, COL_AMBER);
   putText(7, 0, "<LEFT", COL_WHITE);
   putText(7, 18, "RIGHT>", COL_WHITE);
-  putText(13, 0, "TOP LEFT", COL_GREEN | ATTR_SMALL);
-  putText(13, 6, "WAITING FOR BRIDGE", COL_AMBER);
+  putText(13, 3, "WAITING FOR BRIDGE", COL_AMBER);  // cols 3..20, clear of BL and BR
   putText(0, 0, "TL", COL_GREEN | ATTR_SMALL);
   putText(0, 22, "TR", COL_GREEN | ATTR_SMALL);
   putText(13, 0, "BL", COL_GREEN | ATTR_SMALL);
