@@ -258,6 +258,9 @@ Free for the keyboard: GP0, GP1, GP4, GP9–GP22, GP26–GP28 (20 pins).
   power the module, multimeter (mA) between BL and 3V3. A few mA = transistor, wire
   BL to GP8; tens of mA = BL feeds the LEDs, and GP8 needs a transistor of ours (an
   RP2040 pin gives about 12 mA at most).
+* **BL pin current: 1.0 mA at 3.3 V** (measured 2026-11-18, 0.223 V across 220 ohm).
+  BL is the base drive of the Y1 transistor: GP8 drives it directly, no transistor of
+  ours. BL floats at 0 V (no pull-up on the module): backlight off until driven.
 * Backlight current at full brightness: measure. A 3.5" panel usually takes 60–120 mA.
 
 ## Bridge (2026-11-17)

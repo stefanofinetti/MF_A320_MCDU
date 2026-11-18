@@ -33,7 +33,10 @@ on the user's PC only, not in git (see `CLAUDE.md`). This section stays the refe
   castellations (requirement 1). The display gets its 9-pin male header **on the
   back**, pins pointing away from the glass, so it plugs into J1 (a female socket)
   on the board behind it.
-- [ ] **BL current test**, before wiring BL to the Pico: GND and VCC wired as below,
+- [x] **BL current test: 1.0 mA** (2026-11-18: 0.223 V across 220 ohm between 3V3 and BL;
+  the meter's mA range read zero, fuse suspected). BL drives the Y1 transistor: **BL
+  goes to GP8**. BL floats at 0 V, so the backlight is off until the Pico drives it.
+  Original step:, before wiring BL to the Pico: GND and VCC wired as below,
   multimeter on mA between display pin 8 (BL) and Pico pin 36 (3V3 OUT). The panel
   lights up white. A few mA: the Y1 transistor drives the backlight, wire BL to
   GP8. Tens of mA: leave BL on 3V3 for the test and note it; GP8 will need a
