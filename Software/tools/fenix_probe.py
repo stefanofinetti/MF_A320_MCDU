@@ -121,6 +121,27 @@ def read_names(names):
     return [], last
 
 
+async def snapshot(names, seconds=4):
+    """Current values: the dataRefs subscription sends each name once on subscribe."""
+    from gql import Client, gql
+    from gql.transport.websockets import WebsocketsTransport
+
+    sub = gql("subscription ($names: [String!]!) { dataRefs(names: $names) { name value } }")
+    got = {}
+    async with Client(transport=WebsocketsTransport(url=WS_URL), fetch_schema_from_transport=False) as s:
+        async def run():
+            async for result in s.subscribe(sub, variable_values={"names": names}):
+                refs = result.get("dataRefs")
+                for ref in refs if isinstance(refs, list) else [refs]:
+                    if ref:
+                        got[ref.get("name")] = ref
+        try:
+            await asyncio.wait_for(run(), seconds)
+        except asyncio.TimeoutError:
+            pass
+    return [got[n] for n in names if n in got]
+
+
 async def watch(names):
     from gql import Client, gql
     from gql.transport.websockets import WebsocketsTransport
@@ -143,6 +164,10 @@ def main():
 
     try:
         res = post(INTROSPECTION)
+    except urllib.error.HTTPError as ex:
+        # The Fenix answers 400 "Introspection is not allowed" (seen 2026-11-18): the
+        # server is up, it just will not list its schema.
+        res = json.loads(ex.read() or b"{}")
     except (urllib.error.URLError, OSError) as ex:
         raise SystemExit(f"Fenix GraphQL not reachable at {HTTP_URL}: {ex}\n"
                          "Start the sim, load the Fenix, and try again.")
@@ -157,8 +182,10 @@ def main():
         print(f"\nschema saved to {HERE / 'fenix_schema.json'} and fenix_schema.txt\n")
 
     names = args.names or CANDIDATES
-    refs, errors = read_names(names)
-    answered = [r for r in refs if r and r.get("value") not in (None, "")]
+    # No HTTP query returns datarefs on the Fenix (dataRef is a namespace with unknown
+    # fields); the subscription sends every name's current value first, so read that.
+    refs, errors = asyncio.run(snapshot(names)), None
+    answered = [r for r in refs if r and r.get("value") is not None]
     print(f"{len(answered)} of {len(names)} names answered:")
     for r in answered:
         value = str(r["value"])
