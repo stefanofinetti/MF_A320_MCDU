@@ -521,6 +521,18 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
 * The real backlight is amber; warm white LEDs are used, as on the glareshield
   (amber LEDs come out dark orange). Accepted.
 
+## Unit outline and mounting (the user, 2026-11-18)
+
+* **Use: on the desk**, next to keyboard and mouse. A cockpit build may come one day.
+* **Mounting holes as the WinCtrl MCDU-32**: 6 × Ø5.1 at 136 × (105 + 95) mm (back view
+  of the manual, page 7), for a future panel mount. Holes 200 mm apart vertically only
+  fit the full outline, so **the outline stays 146 × 228 mm**, as the real MCDU and the
+  WinCtrl; the 3.5" panel gets a wider bezel round its window.
+* For the desk: a printed stand (feet or a tilted base) screwed to the same 6 holes,
+  so the unit itself stays the cockpit-ready part.
+* Waiting for: the display module measurements (`docs/measure_display.html`, local),
+  then PCB and case in FreeCAD.
+
 ## Keyboard (not designed)
 
 * 74 keys (above) and 7 indicator LEDs. The user knows the layout's quirks: go
