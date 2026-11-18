@@ -53,7 +53,13 @@ PARAMS = [
     ("stem_len", 5.0, "upper stem length below the flange (RMP: 5)"),
     ("stem2_d", 4.5, "lower stem diameter, presses the switch (RMP: 4.5)"),
     ("lsk_stem_d", 3.5, "LSK stem diameter (the LSK is only 5 tall)"),
-    ("glass_gap", 0.3, "display glass face below the panel's back face"),
+    ("glass_gap", 0.3, "board placement: the glass 0.3 under the panel with the header fully in the socket"),
+    ("mod_lift", "=glass_gap", "the spacers lift the module this much off the socket: the glass rests on the panel"),
+    ("spacer_d", 5.0, "display spacer, board to module back, one under each module hole"),
+    ("spacer_peg_d", 2.5, "peg into the module's 2.9 hole"),
+    ("spacer_peg_h", 1.0, "peg height (module PCB 1.2)"),
+    ("spacer_pilot_d", 2.2, "pilot hole for the M2.5 self-tapping screw from the board's back"),
+    ("spacer_pilot_l", 6.0, "pilot hole depth"),
     ("mod_pcb_w", L.MOD_W, "display module PCB (caliper 2026-11-18)"),
     ("mod_pcb_h", L.MOD_H, ""),
     ("mod_pcb_t", 1.2, "module PCB thickness (seller)"),
@@ -685,8 +691,17 @@ def make_display(doc, sh):
     part = new_part(doc, "Display", "Display module 3.5in (measured)")
     mx, my = L.MOD_X, L.MOD_Y
     cx, cy = mx + L.MOD_W / 2, -(my + L.MOD_H / 2)
-    z_back = f"{P('pcb_top')} + {P('sock_h')} + {P('hdr_strip')}"
-    simple_body(doc, part, "ModPcb", P("mod_pcb_w"), P("mod_pcb_h"), z_back, P("mod_pcb_t"), cx, cy)
+    z_back = f"{P('pcb_top')} + {P('sock_h')} + {P('hdr_strip')} + {P('mod_lift')}"
+    mod = simple_body(doc, part, "ModPcb", P("mod_pcb_w"), P("mod_pcb_h"), z_back, P("mod_pcb_t"), cx, cy)
+    # its four 2.9 holes (caliper), where the spacer pegs go
+    sk = new_sketch(mod, "ModHolesSk", f"{z_back} + {P('mod_pcb_t')}")
+    for hxm, hym in ((1.95, 5.55), (92.07, 5.55), (2.15, 53.62), (92.17, 53.72)):
+        sk.addGeometry(Part.Circle(V(mx + hxm - cx, -(my + hym) - cy, 0), V(0, 0, 1), 1.45), False)
+    hp = mod.newObject("PartDesign::Pocket", "ModHoles")
+    hp.Profile = sk
+    hp.Type = "ThroughAll"
+    mod.Tip = hp
+    finish(mod)
     gx = mx + 4.91 + 85.46 / 2
     gy = -(my + 1.27 + 56.63 / 2)
     simple_body(doc, part, "ModGlass", P("glass_w"), P("glass_h"), f"{z_back} + {P('mod_pcb_t')}",
@@ -697,11 +712,52 @@ def make_display(doc, sh):
     hx = mx + 1.15
     hy = -(my + (39.75 + 19.43) / 2)
     simple_body(doc, part, "HeaderStrip", "2.54", "22.86", f"{z_back} - {P('hdr_strip')}", P("hdr_strip"), hx, hy)
-    simple_body(doc, part, "SocketJ1", "2.54", "22.86", P("pcb_top"), P("sock_h"), hx, hy)
-    # four mounting standoffs (M2.5), module back to board
-    for i, (hxm, hym) in enumerate(((1.95, 5.55), (92.07, 5.55), (2.15, 53.62), (92.17, 53.72))):
-        simple_body(doc, part, f"Standoff{i + 1}", None, None, P("pcb_top"),
-                    f"{P('sock_h')} + {P('hdr_strip')}", mx + hxm, -(my + hym), d_expr="4.5")
+    # the socket J1 is in the board STEP; the module's header sits mod_lift above it
+    # Spacers: one printed body (Params), linked under the other three holes. Screwed to the
+    # board from its back (M2.5 self-tapping), a peg in the module's hole on top; they push
+    # the module's glass against the panel's back face round the window.
+    holes = ((1.95, 5.55), (92.07, 5.55), (2.15, 53.62), (92.17, 53.72))
+    sp = new_body(doc, part, "Spacer", "Display spacer (print 4)")
+    sk = new_sketch(sp, "SpacerSk", P("pcb_top"))
+    add_circle(sk, "d", P("spacer_d"))
+    pad(sp, "SpacerPad", sk, f"{P('sock_h')} + {P('hdr_strip')} + {P('mod_lift')}")
+    sk = new_sketch(sp, "PegSk", z_back)
+    add_circle(sk, "p", P("spacer_peg_d"))
+    pad(sp, "PegPad", sk, P("spacer_peg_h"))
+    sk = new_sketch(sp, "PilotSk", f"{P('pcb_top')} + {P('spacer_pilot_l')}")
+    add_circle(sk, "h", P("spacer_pilot_d"))
+    pilot = sp.newObject("PartDesign::Pocket", "PilotHole")
+    pilot.Profile = sk
+    pilot.setExpression("Length", P("spacer_pilot_l"))
+    sp.Tip = pilot
+    finish(sp)
+    hx0, hy0 = holes[0]
+    sp.Placement = App.Placement(V(mx + hx0, -(my + hy0), 0), App.Rotation())
+    for i, (hxm, hym) in enumerate(holes[1:], start=2):
+        lk = doc.addObject("App::Link", f"Spacer{i}")
+        lk.LinkedObject = sp
+        lk.Placement = App.Placement(V(mx + hxm, -(my + hym), 0), App.Rotation())
+        part.addObject(lk)
+    return part
+
+
+STEP = os.path.normpath(os.path.join(HERE, "..", "..", "MCDU_Main", "MCDU_Main.step"))
+
+
+def make_board_step(doc, sh):
+    """The real main board, KiCad's STEP with every part, in place of the placeholders.
+    Exported with: kicad-cli pcb export step --force --user-origin 50x50mm --subst-models
+    -o Hardware/MCDU_Main/MCDU_Main.step Hardware/MCDU_Main/MCDU_Main.kicad_pcb
+    (an imported vendor shape, not a sketch body: the board is designed in KiCad)."""
+    if not os.path.exists(STEP):
+        raise SystemExit("export the board STEP first: " + STEP)
+    part = new_part(doc, "MainBoard", "Main board (KiCad STEP)")
+    shape = Part.read(STEP)
+    shape.translate(V(0, 0, sh.get("pcb_top") - sh.get("pcb_t")))   # KiCad: back face at Z 0
+    f = doc.addObject("Part::Feature", "BoardSTEP")
+    f.Label = "MCDU_Main.step"
+    f.Shape = shape
+    part.addObject(f)
     return part
 
 
@@ -855,28 +911,20 @@ def main():
     masters.Label = "Masters (one per key type, placed by the links)"
     made = {k: make_key(doc, sh, k, spec) for k, spec in KEY_TYPES.items()}
     key_masters = {k: (m[1], m[2]) for k, m in made.items()}
-    sw_parts = {"lsk": make_switch(doc, "lsk"), "std": make_switch(doc, "std")}
-    for p in [m[0] for m in made.values()] + list(sw_parts.values()):
+    for p in [m[0] for m in made.values()]:
         masters.addObject(p)
         p.Visibility = False
     doc.recompute()
 
     keys = doc.addObject("App::DocumentObjectGroup", "Keys")
-    switches = doc.addObject("App::DocumentObjectGroup", "Switches")
     for it in items:
         if it["kind"] == "light":
             continue
         keys.addObject(make_key_instance(doc, sh, it, key_masters))
-        sp = sw_parts["lsk" if it["kind"] == "lsk" else "std"]
-        sl = doc.addObject("App::Link", "S_" + it["name"])
-        sl.LinkedObject = sp
-        sl.Placement = App.Placement(V(it["x"], -it["y"], 0), App.Rotation())
-        switches.addObject(sl)
 
     make_front_panel(doc, sh, items)
-    make_board(doc, sh)
+    make_board_step(doc, sh)
     make_display(doc, sh)
-    make_pico_and_jack(doc, sh)
     make_case(doc, sh)
     make_plugs(doc, sh)
     doc.recompute()

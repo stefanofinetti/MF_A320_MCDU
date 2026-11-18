@@ -23,19 +23,28 @@ REPORT_BELOW = 1.0
 def solids(doc):
     out = {}
     for o in doc.Objects:
-        if (o.TypeId == "App::Link" and o.Name[:2] == "S_") or (o.TypeId == "App::Part" and o.Name[:2] == "K_"):
+        if o.TypeId == "App::Part" and o.Name[:2] == "K_":
             out[o.Name] = Part.getShape(o)
-    for part in ("FrontPanel", "MainBoard", "Display", "Pico", "Jack", "Case", "Plugs"):
+    for part in ("FrontPanel", "Display", "Case", "Plugs"):
         p = doc.getObject(part)
         for b in p.Group:
-            if b.TypeId == "PartDesign::Body":
+            if b.TypeId in ("PartDesign::Body", "App::Link"):
                 sh = Part.getShape(b)
                 if not sh.isNull():
                     out[f"{part}.{b.Name}"] = sh
+    # the board STEP: the board itself, then every part on it
+    step = doc.getObject("BoardSTEP").Shape.Solids
+    board = max(step, key=lambda x: x.BoundBox.XLength * x.BoundBox.YLength)
+    out["board.pcb"] = board
+    for i, x in enumerate(s for s in step if s is not board):
+        c = x.BoundBox.Center
+        out["board.p%03d@%.0f,%.0f" % (i, c.x, -c.y)] = x
     return out
 
 
 def category(name):
+    if name.startswith("board."):
+        return "board"
     if name.startswith("K_LSK"):
         return "LSK key"
     if name.startswith("K_"):
@@ -45,13 +54,29 @@ def category(name):
     return name.split(".")[0]
 
 
-def intended(a, b):
+def intended(a, b, sh=None):
     na, nb = sorted((a, b))
     pair = {na, nb}
     ca, cb = category(na), category(nb)
+    if ca == cb == "board":
+        return "inside the board STEP"
+    if "board" in (ca, cb):
+        other = nb if ca == "board" else na
+        brd = na if ca == "board" else nb
+        if brd == "board.pcb" and (other in ("FrontPanel.PanelPlate", "Case.CaseTray")
+                                   or other.startswith("Display.Spacer")):
+            return "board on bosses, tubes, spacers"
+        if category(other) in ("key", "LSK key"):
+            return "stem on its switch (overlap must stay tiny)"
+        if other in ("Plugs.UsbPlug", "Plugs.DcPlug"):
+            return "plug in its socket (overlap must stay tiny)"
     # key flange rests on the panel's back face
     if "FrontPanel.PanelPlate" in pair and ({ca, cb} & {"key", "LSK key"}):
         return "flange on panel"
+    if pair == {"FrontPanel.PanelPlate", "Display.ModGlass"}:
+        return "glass on the panel round the window"
+    if "Display.ModPcb" in pair and (na.startswith("Display.Spacer") or nb.startswith("Display.Spacer")):
+        return "module on the spacers"
     # stem rests on its own switch
     if ca in ("key", "LSK key") and cb == "switch" and na[2:] == nb[2:]:
         return "stem on its switch"
@@ -85,6 +110,8 @@ def main():
     boxes = {n: sh[n].BoundBox for n in names}
     rows, contacts = [], []
     for a, b in itertools.combinations(names, 2):
+        if a.startswith("board.") and b.startswith("board."):
+            continue          # the board and its own parts: KiCad's DRC covers them
         ba, bb = boxes[a], boxes[b]
         bae = App.BoundBox(ba)
         bae.enlarge(NEAR)

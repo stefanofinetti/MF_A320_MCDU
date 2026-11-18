@@ -659,7 +659,37 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
   details, tick bars, legends round the screen).
 * **MJTP1230 (6 × 6) actuator: 5.0 mm above the board**, measured by the user (2026-11-18).
 
+### Real board and display spacers (2026-11-18, the user)
+
+* **The KiCad STEP replaces the placeholders.** `mcdu_model.py` reads
+  `Hardware/MCDU_Main/MCDU_Main.step` (export it first: `kicad-cli pcb export step --force
+  --user-origin 50x50mm --subst-models -o Hardware/MCDU_Main/MCDU_Main.step
+  Hardware/MCDU_Main/MCDU_Main.kicad_pcb`; not committed) into `MainBoard` / `BoardSTEP`,
+  its back face moved to Z −20.0. The board, switch, Pico and jack placeholders are gone.
+  An imported vendor shape, the one exception to the sketch-body rule: the board is
+  designed in KiCad.
+* **Display spacers.** The user: the module sat only on its socket, nothing held it
+  against the window. Now **4 printed spacers** (`Display/Spacer`, one body from Params,
+  three links), Ø5, under the module's four holes, from the board up to the module's back:
+  `sock_h + hdr_strip + mod_lift` = 11.1. Each is screwed to the board from the board's
+  back with an **M2.5 self-tapping screw** (Ø2.2 pilot, 6 deep, through the board's 2.7
+  hole) and has a **Ø2.5 × 1.0 peg** in the module's 2.9 hole. They lift the module
+  `mod_lift` = 0.3 off the socket, so **the glass rests on the panel's back face round the
+  window** (the glass is about 5 larger than the window on each side); the header pins
+  stay 5.4 deep in the socket. No nut on the module's front: the right holes are 1.7 from
+  the glass. Assembly: screw the spacers to the board, set the module on their pegs and in
+  the socket, then fit the board to the panel.
+
 ### Clearance check (`mcdu_clearance.py`, 2026-11-18)
+
+With the real board (922 solids, the STEP's parts one by one; the board's own parts
+against each other are KiCad's DRC): **no overlap**. Header 0.31 above the socket (the
+lift), spacers 0.49 from the glass edge, jack 0.75 from the tray wall, key flanges
+0.80–0.90, LSK flanges 1.04, plugs ≥ 1.0 from the tray; contacts as intended (board on
+bosses, tubes and spacers; glass on the panel; module on the spacers; stems on the real
+switches, 0.035 mm³).
+
+### Clearance check, earlier runs (`mcdu_clearance.py`, 2026-11-18)
 
 Whole unit with the case tray and both plugs (2026-11-18), checked again after the
 second and third front panels: 166 solids, every pair within 3 mm measured with `distToShape`; **no
