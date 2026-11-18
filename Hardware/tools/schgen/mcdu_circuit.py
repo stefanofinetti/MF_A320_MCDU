@@ -75,7 +75,7 @@ C("C4", "10uF", 217, 70, "+5V_USB")
 # ---- 3. shift-register chain ------------------------------------------
 text("3 · CHAIN — Pico → U2 → U3 (matrix columns) → U4 TLC5927 (indicators), shared clock and latch", 150, 110)
 text("74HC595 at 3.3 V, /OE low, /SRCLR high. One column high at a time; rows read on GP13-GP20.", 150, 115, 1.5)
-text("No key diodes: a 620/680R in each column limits the current if two keys of one row are pressed.", 150, 119, 1.5)
+text("No key diodes: a 4.7k / 2.2k in each column limits the current if two keys of one row are pressed.", 150, 119, 1.5)
 for i, ref in enumerate(["U2", "U3"]):
     x = 170 + i * 75
     q = ["15", "1", "2", "3", "4", "5", "6", "7"]   # QA..QH
@@ -86,9 +86,10 @@ for i, ref in enumerate(["U2", "U3"]):
         nets[pin] = f"COLD{col}" if col < NCOL else "NC"
     place("74xx:74HC595", ref, "74HC595", SOIC16, x, 150, nets)
     C(f"C{5 + i}", "100nF", x + 25, 140, "+3V3")
-# column resistors, from the stock: six 680R and four 620R
+# column resistors, from the stock: six 4.7k and four 2.2k (with the RP2040's ~50k
+# pull-down the row reads 3.0 V or more; two outputs shorted through two keys: <= 1.5 mA)
 for col in range(NCOL):
-    R(f"R{301 + col}", "680" if col < 6 else "620", 170 + (col % 5) * 17, 185 + (col // 5) * 20,
+    R(f"R{301 + col}", "4.7k" if col < 6 else "2.2k", 170 + (col % 5) * 17, 185 + (col // 5) * 20,
       f"COLD{col}", f"COL{col}")
 outs = {str(5 + i): (f"IND_{INDICATORS[i]}" if i < len(INDICATORS) else "NC") for i in range(16)}
 place("MCDU:TLC5927IDWR", "U4", "TLC5927", "MCDU:TLC5927_DW24-M", 330, 150, {
@@ -155,14 +156,16 @@ for n, name in enumerate(KEYS, start=1):
               desc=f"MCDU key {n}: {name} (6 x 6 APEM MJTP1230, as the RMP V5 buttons)")
 g.write(OUT.replace(OUT.split("/")[-1], "keys.kicad_sch"), TITLE + " — keys", paper="A1", sub=True)
 
-# Backlight: provisional, one warm white LED per key, strings of 3.
+# Backlight: one warm white LED under every key with a legend (not the two blank keys),
+# strings of 3; the string resistors from the Glareshield stock (2026-11-18).
 g.start_sub(su_bl, {"+12V_BL", "BL_RET"})
-NSTR = 25
-text("KEY BACKLIGHT — PROVISIONAL: warm white 1206 LEDs, strings of 3 on +12V_BL, 510R (~6 mA), as the Glareshield", 15, 18)
-text("%d strings = %d LEDs, one per key for now. Final count and LED positions after the key design." % (NSTR, NSTR * 3), 15, 23, 1.5)
+NSTR = 24
+RSTR = ["620"] * 9 + ["649"] * 9 + ["680"] * 6     # 5.3 / 5.1 / 4.9 mA at 12 V, +-4 %
+text("KEY BACKLIGHT: warm white 1206 LEDs, strings of 3 on +12V_BL, 620/649/680R from stock (about 5 mA)", 15, 18)
+text("%d strings = %d LEDs: one per key with a legend (the two blank keys have none)." % (NSTR, NSTR * 3), 15, 23, 1.5)
 d, r = 201, 201
 for s in range(NSTR):
-    g.led_string(s + 1, 45 + (s // 9) * 130, 45 + (s % 9) * 22, 3, d, f"R{r}", "510", top="+12V_BL", tag=f"B{s + 1}")
+    g.led_string(s + 1, 45 + (s // 9) * 130, 45 + (s % 9) * 22, 3, d, f"R{r}", RSTR[s], top="+12V_BL", tag=f"B{s + 1}")
     d += 3
     r += 1
 g.write(OUT.replace(OUT.split("/")[-1], "backlight.kicad_sch"), TITLE + " — key backlight", paper="A3", sub=True)

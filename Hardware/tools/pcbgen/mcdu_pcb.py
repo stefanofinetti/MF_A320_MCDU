@@ -112,7 +112,8 @@ for name in KEYS:
     k.put(ref_of[name], it["x"], -it["y"], rot=0)
 
 # backlight LEDs D201..: keys taken row by row, snaking, so each string of 3 stays local
-keys_sorted = sorted((items[n] for n in KEYS), key=lambda it: (round(it["y"] / 6), it["x"]))
+LIT = [n for n in KEYS if n not in ("BLANK1", "BLANK2")]   # the blank keys have no legend to light
+keys_sorted = sorted((items[n] for n in LIT), key=lambda it: (round(it["y"] / 6), it["x"]))
 rows, row, last = [], [], None
 for it in keys_sorted:
     if last is not None and abs(it["y"] - last) > 3:
@@ -225,7 +226,7 @@ for ref in ("C1", "C2", "C3", "C4"):
 for ref in ("Q2", "R5", "R6", "C8", "C9", "Q1", "R3", "R4"):
     pack(ref, 105, 45)
 # string resistors under the display, right half
-for i in range(25):
+for i in range(24):
     pack(f"R{201 + i}", 95 + (i % 5) * 5, 60 + (i // 5) * 6)
 
 k.save()

@@ -772,6 +772,7 @@ KEEP=U sh tools/pcbgen/route_board.sh MCDU_Main/MCDU_Main.kicad_pcb work
 KPY tools/pcbgen/rule_area_vias.py MCDU_Main/MCDU_Main.kicad_pcb
 KCLI pcb drc --format json --schematic-parity --refill-zones --save-board -o work/drc1.json MCDU_Main/MCDU_Main.kicad_pcb
 KPY tools/pcbgen/finish_board.py MCDU_Main/MCDU_Main.kicad_pcb work/drc1.json
+KPY tools/pcbgen/min_width.py MCDU_Main/MCDU_Main.kicad_pcb
 KPY tools/pcbgen/silk_values.py MCDU_Main/MCDU_Main.kicad_pcb
 KPY tools/pcbgen/mcdu_silk.py MCDU_Main/MCDU_Main.kicad_pcb
 ```
@@ -836,6 +837,24 @@ these first; anything else for the MCDU goes on a new DigiKey order.
 Parts the Glareshield used but did not buy from DigiKey (in hand from earlier projects;
 quantities unknown, ask the user): MJTP1243, MF-RHT050, 100 µF / 25 V radial D6.3,
 TLC5927, green 1206 LEDs, PJ-102A jacks.
+
+## Main board — schematic 0.3 (2026-11-19): nothing to buy but the board
+
+The user has in hand: 74HC595s, the tactiles (MJTP1230, MJTP1243), TLC5927s (plenty),
+MF-RHT050, 120 more warm white LEDs of another batch (good enough here), amber LEDs
+(**to check before ordering the board: 1206 or 0805**; if 0805, change the footprint of
+D101, D102, D104, D105), maybe 510R too. Changes from 0.2:
+* **72 backlight LEDs in 24 strings** (was 75 / 25): none under the two blank keys (no
+  legend) and no spare. String resistors **from the Glareshield stock: 9 × 620R, 9 × 649R,
+  6 × 680R** (5.3 / 5.1 / 4.9 mA at 12 V, ±4 %, the PWM sets the brightness). With 510R
+  instead, use the same value on every string.
+* **Column resistors 6 × 4.7k + 4 × 2.2k** (stock; the 620/680R went to the strings): with
+  the RP2040's ~50k pull-down the row reads 3.0 V or more.
+* Cost to build: **the board only, about 46 € from JLCPCB** with shipping and duty (the
+  user's quote, 2026-11-18), against 115–145 € for the WinCtrl MCDU-32.
+* Board rerouted (469 connections, all routed; DRC clean, nothing unconnected, parity
+  clean after `min_width.py` widened four 0.125 mm router neck-downs to 0.15); the STEP in
+  the model and the whole-unit check: no overlap.
 
 ## Main board — schematic 0.2 (2026-11-18): parts from the Glareshield stock
 
