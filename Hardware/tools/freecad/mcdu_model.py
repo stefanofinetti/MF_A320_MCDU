@@ -99,7 +99,7 @@ PARAMS = [
     ("jack_w", 9.0, "PJ-102AH barrel jack"),
     ("jack_l", 14.4, ""),
     ("jack_h", 11.0, ""),
-    ("jack_pin_z", 6.3, "barrel centre above the board (PJ-102AH)"),
+    ("jack_pin_z", 6.5, "barrel centre above the board (PJ-102A model)"),
     ("case_wall", 2.0, "case tray side walls"),
     ("back_t", 2.0, "case tray back"),
     ("back_gap", 6.5, "board back face to the tray's inner back face (Pico USB plug, pins)"),
@@ -129,7 +129,7 @@ KEY_TYPES = {
 
 # main board screws into front panel bosses (layout coordinates, y down)
 BEVEL_TAPER = -45.0  # negative: the pocket narrows towards the glass (checked with bevel_probe 2026-11-18)
-JACK_X = 124.5
+JACK_X = 124.3   # the PJ-102A model on the board (2026-11-18)
 # Front mounting screws, as the WinCtrl front view (page 4): through the whole unit, for a
 # future panel mount (the RMP has the same kind). Layout coordinates, y down.
 FRONT_SCREWS = [(5.4, 3.6), (140.6, 3.6), (5.4, 107.0), (140.6, 107.0), (8.6, 200.0), (136.5, 200.0)]
@@ -319,6 +319,7 @@ LEGENDS = {
 TEXT_SIZE = {("func", 1): 2.6, ("func", 2): 2.1, ("brtdim", 1): 2.2, ("letter", 1): 4.5,
              ("number", 1): 4.5, ("letter", 2): 2.2}
 ARROW_SIZE = 5.0
+BOXED = {"E", "N", "S", "W"}   # the Fenix MCDU frames the compass letters (the user's screenshot)
 _tmp = {}
 
 
@@ -355,6 +356,8 @@ def legend_geometry(sh, it):
         size = 3.0
     if it["name"] == "OVFY":
         size = 2.0
+    if it["name"] in BOXED:
+        size = 3.6            # room for the ring inside the dish
     for _ in range(6):
         strings, shapes, gap = [], [], size * 0.45
         for ln in lines:
@@ -371,6 +374,11 @@ def legend_geometry(sh, it):
             tmp.removeObject(s.Name)
         size *= scale * 0.98
     geo = []
+    if it["name"] in BOXED:                  # compass letters: a square ring round the letter
+        half = max(tot_h, max_w) / 2 + 0.9
+        for hw in (half, half - 0.5):
+            p = [V(-hw, -hw, 0), V(hw, -hw, 0), V(hw, hw, 0), V(-hw, hw, 0)]
+            geo += [Part.LineSegment(p[k], p[(k + 1) % 4]) for k in range(4)]
     y = tot_h / 2
     for s, b in zip(strings, boxes):
         dx = -(b.XMin + b.XMax) / 2
