@@ -593,27 +593,52 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
   (25, 22), (121, 22), (20, 100), (126, 100), (8, 140), (131, 140), (55.5, 222.5),
   (112, 222.5) (layout coordinates).
 * **Board placeholder:** 141 × 223, holes at the bosses.
-* **Not modelled yet:** the case tray behind (walls, back with the 6 WinCtrl holes, USB
-  and jack openings), legends, LEDs, the desk stand.
+* **Case tray** (added 2026-11-18): 2 mm walls up to the panel's back face, 2 mm back;
+  inner back 6.5 below the board, **outer back at Z −28.5, the WinCtrl's depth**.
+  * Eight Ø6 tubes stand under the board at the panel bosses: one **M2.5 screw from the
+    back** through tube and board into the panel boss's insert clamps tray, board and
+    panel together.
+  * The six WinCtrl holes: Ø10 bosses inside the tray (0.5 under the board), **M4 heat-set
+    inserts pressed in from inside** (5.6 × 5.7), Ø4.3 clearance through the back: the
+    screw pulls the insert against the back, and no insert shows from outside.
+  * Top wall openings: micro-USB 12.5 × 9.5 at the Pico (runs 0.55 into the back at the
+    wall), Ø12 for the 12 V plug at the jack.
+* **Board:** a 15 × 3 notch in the top edge in front of the Pico's USB receptacle, so the
+  plug's overmold clears the board (0.3 without it). The Pico sits 3.5 from the board's top
+  edge (its receptacle stands 1.3 proud of its end).
+* **Plugs** in the check: micro-USB overmold 10.5 × 7.5 and a Ø10 12 V plug body, both
+  25 long.
+* **Not modelled yet:** legends, LEDs, the desk stand, the panel's finishing (bezel
+  details, tick bars, legends round the screen).
 * **MJTP1230 (6 × 6) actuator: 5.0 mm above the board**, measured by the user (2026-11-18).
 
 ### Clearance check (`mcdu_clearance.py`, 2026-11-18)
 
-163 solids, every pair within 3 mm measured with `distToShape`; no overlap.
+Whole unit with the case tray and both plugs (2026-11-18): 166 solids, every pair within
+3 mm measured with `distToShape`; **no overlap**.
 
 | Pair | Min (mm) | Note |
 |---|---|---|
 | display glass – panel back face | 0.30 | designed gap (`glass_gap`) |
-| key – key (function rows, slew, BRT/DIM) | 0.80–0.90 | flanges under the panel; the casings are 1.8–1.9 apart, the panel web 1.4–1.5 |
+| jack – tray top wall | 0.50 | the jack's face sits at the wall by design |
+| key – key (function rows, slew, BRT/DIM) | 0.80–0.90 | flanges under the panel at the WinCtrl pitches; the casings are 1.8–1.9 apart, the panel web 1.4–1.5 |
+| 12 V plug – tray opening | 1.00 | Ø12 opening |
 | LSK – LSK | 1.04 | flanges at the 7.04 pitch |
+| USB plug – tray opening | ≥ 1.0 | 12.5 × 9.5 opening |
 | module glass – its own back parts / standoffs | 1.2 | inside the module model |
+| USB plug – Pico PCB / 12 V plug – board | 1.30 | the board notch clears the USB plug |
+| Pico – tray back | 1.50 | |
 | jack – panel | 2.1 | |
 | switch – switch | 2.70 | BRT / DIM |
 | everything else | > 3 | |
 
 Intended contacts checked for overlap (all 0 mm³): key flanges on the panel, stems on
-their switches, parts on the board, the module on its socket and standoffs. **The case
-tray is not in the check yet**: no part is ready to print.
+their switches, parts on the board, the module on its socket and standoffs, the tray on
+the panel, the tubes on the board, the plugs in their sockets.
+
+**Not ready to print yet:** the model has no LEDs, no diodes or other board parts, and
+the THT pins under the board (about 2 mm, 6.5 free) are not modelled; the panel still
+needs its finishing.
 
 ## Keyboard (not designed)
 

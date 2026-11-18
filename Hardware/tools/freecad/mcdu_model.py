@@ -86,6 +86,23 @@ PARAMS = [
     ("jack_w", 9.0, "PJ-102AH barrel jack"),
     ("jack_l", 14.4, ""),
     ("jack_h", 11.0, ""),
+    ("jack_pin_z", 6.3, "barrel centre above the board (PJ-102AH)"),
+    ("case_wall", 2.0, "case tray side walls"),
+    ("back_t", 2.0, "case tray back"),
+    ("back_gap", 6.5, "board back face to the tray's inner back face (Pico USB plug, pins)"),
+    ("back_in", "=pcb_top - pcb_t - back_gap", "tray inner back face Z"),
+    ("back_out", "=back_in - back_t", "tray outer back face Z: unit depth 28.5 as the WinCtrl"),
+    ("tube_d", 6.0, "tray tubes that clamp the board to the panel bosses"),
+    ("m25_clear", 2.8, "M2.5 screw clearance through the tray and the board"),
+    ("mnt_boss_d", 10.0, "boss round each WinCtrl mounting hole, inside the tray"),
+    ("m4_ins_d", 5.6, "M4 heat-set insert hole, pressed in from inside the tray"),
+    ("m4_ins_l", 5.7, "M4 insert length"),
+    ("m4_clear", 4.3, "M4 screw clearance through the back"),
+    ("usb_open_w", 12.5, "top wall opening for the micro-USB plug (overmold 10.5 x 7.5), 1 mm round it"),
+    ("usb_open_h", 9.5, "runs 0.55 into the back at the wall"),
+    ("dc_open_d", 12.0, "top wall opening for the 12 V plug (body about 10)"),
+    ("usb_notch_w", 15.0, "board edge notch in front of the Pico USB: the plug clears the board"),
+    ("usb_notch_d", 3.0, ""),
 ]
 
 # key types: name, casing size expressions (w, h) or diameter, stem
@@ -98,6 +115,8 @@ KEY_TYPES = {
 }
 
 # main board screws into front panel bosses (layout coordinates, y down)
+JACK_X = 124.5
+PICO_Y_TOP = 3.5
 BOSSES = [(25, 22), (121, 22), (20, 100), (126, 100), (8, 140), (131, 140),
           (55.5, 222.5), (112, 222.5)]
 
@@ -354,6 +373,10 @@ def make_board(doc, sh):
     sk = new_sketch(body, "BoardHolesSk", P("pcb_top"))
     for x, y in BOSSES:
         sk.addGeometry(Part.Circle(V(x - L.W / 2, -y + L.H / 2, 0), V(0, 0, 1), 1.35), False)
+    # notch in the top edge, in front of the Pico's USB receptacle
+    nw, nd = sh.get("usb_notch_w"), sh.get("usb_notch_d")
+    top = L.H / 2 - 2.5
+    plain_rect(sk, L.CX - L.W / 2, top - nd / 2 + 0.5, nw, nd + 1.0)
     holes = body.newObject("PartDesign::Pocket", "BoardHoles")
     holes.Profile = sk
     holes.Type = "ThroughAll"
@@ -391,7 +414,7 @@ def make_display(doc, sh):
 def make_pico_and_jack(doc, sh):
     part = new_part(doc, "Pico", "Raspberry Pi Pico (back of the board)")
     # long axis vertical, USB end at the board's top edge (layout y 2.5)
-    y_top = 2.5
+    y_top = PICO_Y_TOP  # the USB receptacle stands 1.3 proud of the Pico end: clear of the wall
     cy = -(y_top + 51.0 / 2)
     z_under = f"{P('pcb_top')} - {P('pcb_t')} - {P('pico_t')}"
     simple_body(doc, part, "PicoPcb", P("pico_w"), P("pico_l"), z_under, P("pico_t"), L.CX, cy)
@@ -399,8 +422,120 @@ def make_pico_and_jack(doc, sh):
     simple_body(doc, part, "PicoUsb", "8", "5.6", f"{z_under} - 2.6", "2.6", L.CX, -(y_top + 2.8 - 1.3))
     jack = new_part(doc, "Jack", "12 V jack PJ-102AH (front of the board)")
     simple_body(doc, jack, "JackBody", P("jack_w"), P("jack_l"), P("pcb_top"), P("jack_h"),
-                124.5, -(2.5 + 14.4 / 2))
+                JACK_X, -(2.5 + 14.4 / 2))
     return part, jack
+
+
+# ---------------------------------------------------------------- case tray and plugs
+def xz_sketch(body, name, y_global):
+    """Sketch on the body's XZ plane moved to Y = y_global; returns it, a mapper from
+    global (X, Z) to sketch coordinates, and the sign of the sketch normal on Y."""
+    xz = [f for f in body.Origin.OriginFeatures if f.Role == "XZ_Plane"][0]
+    sk = body.newObject("Sketcher::SketchObject", name)
+    sk.AttachmentSupport = [(xz, "")]
+    sk.MapMode = "FlatFace"
+    n = xz.Placement.Rotation.multVec(V(0, 0, 1))
+    sk.AttachmentOffset = App.Placement(V(0, 0, y_global / n.y), App.Rotation())
+    sk.Visibility = False
+    inv = xz.Placement.multiply(sk.AttachmentOffset).inverse()
+
+    def local(X, Z):
+        v = inv.multVec(V(X, y_global, Z))
+        return V(v.x, v.y, 0)
+    return sk, local, (1 if n.y > 0 else -1)
+
+
+def usb_z(sh):
+    return sh.get("pcb_top") - sh.get("pcb_t") - sh.get("pico_t") - 1.3
+
+
+def make_case(doc, sh):
+    """Tray behind the panel: walls, back, tubes clamping the board, M4 mounting bosses,
+    openings in the top wall for the USB and the 12 V plugs."""
+    g = sh.get
+    part = new_part(doc, "Case", "Case tray (back)")
+    body = new_body(doc, part, "CaseTray", "Case tray")
+    w = g("case_wall")
+    sk = new_sketch(body, "BackSk", P("back_out"))
+    rounded_rect(sk, 0, -L.H, L.W, 0, g("unit_r"))
+    pad(body, "BackPad", sk, P("back_t"))
+    sk = new_sketch(body, "WallSk", P("back_in"))
+    rounded_rect(sk, 0, -L.H, L.W, 0, g("unit_r"))
+    rounded_rect(sk, w, -L.H + w, L.W - w, -w, 1.0)
+    pad(body, "WallPad", sk, f"-{P('pan_t')} - {P('back_in')}")
+    sk = new_sketch(body, "TubeSk", P("back_in"))
+    for x, y in BOSSES:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("tube_d") / 2), False)
+    pad(body, "TubePad", sk, f"{P('pcb_top')} - {P('pcb_t')} - {P('back_in')}")
+    sk = new_sketch(body, "MntBossSk", P("back_in"))
+    for x, y in L.HOLES:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("mnt_boss_d") / 2), False)
+    pad(body, "MntBossPad", sk, f"{P('pcb_top')} - {P('pcb_t')} - 0.5 - {P('back_in')}")
+    sk = new_sketch(body, "ScrewSk", f"-{P('pan_t')}")
+    for x, y in BOSSES:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m25_clear") / 2), False)
+    f = body.newObject("PartDesign::Pocket", "ScrewHoles")
+    f.Profile = sk
+    f.Type = "ThroughAll"
+    z_boss = f"{P('pcb_top')} - {P('pcb_t')} - 0.5"
+    sk = new_sketch(body, "InsertSk", z_boss)
+    for x, y in L.HOLES:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m4_ins_d") / 2), False)
+    f = body.newObject("PartDesign::Pocket", "InsertHoles")
+    f.Profile = sk
+    f.setExpression("Length", P("m4_ins_l"))
+    sk = new_sketch(body, "MntHoleSk", z_boss)
+    for x, y in L.HOLES:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m4_clear") / 2), False)
+    f = body.newObject("PartDesign::Pocket", "MountHoles")
+    f.Profile = sk
+    f.Type = "ThroughAll"
+    z_usb = usb_z(sh)
+    sk, loc, _ = xz_sketch(body, "TopOpenSk", -w / 2)
+    uw, uh = g("usb_open_w"), g("usb_open_h")
+    c = [loc(L.CX - uw / 2, z_usb - uh / 2), loc(L.CX + uw / 2, z_usb - uh / 2),
+         loc(L.CX + uw / 2, z_usb + uh / 2), loc(L.CX - uw / 2, z_usb + uh / 2)]
+    for k in range(4):
+        sk.addGeometry(Part.LineSegment(c[k], c[(k + 1) % 4]), False)
+    z_dc = g("pcb_top") + g("jack_pin_z")
+    sk.addGeometry(Part.Circle(loc(JACK_X, z_dc), V(0, 0, 1), g("dc_open_d") / 2), False)
+    f = body.newObject("PartDesign::Pocket", "TopOpenings")
+    f.Profile = sk
+    f.Type = "Length"
+    if hasattr(f, "SideType"):
+        f.SideType = "Symmetric"
+    else:
+        f.Midplane = True
+    f.Length = 3 * w
+    body.Tip = f
+    finish(body)
+    return part
+
+
+def make_plugs(doc, sh):
+    """Cables plugged in, for the check: micro-USB overmold and the 12 V plug body."""
+    g = sh.get
+    part = new_part(doc, "Plugs", "Plugs (USB, 12 V) for the clearance check")
+    z_usb = usb_z(sh)
+    body = new_body(doc, part, "UsbPlug", "micro-USB plug overmold")
+    sk, loc, s = xz_sketch(body, "UsbPlugSk", -(PICO_Y_TOP - 1.3))
+    c = [loc(L.CX - 5.25, z_usb - 3.75), loc(L.CX + 5.25, z_usb - 3.75),
+         loc(L.CX + 5.25, z_usb + 3.75), loc(L.CX - 5.25, z_usb + 3.75)]
+    for k in range(4):
+        sk.addGeometry(Part.LineSegment(c[k], c[(k + 1) % 4]), False)
+    f = pad(body, "UsbPlugPad", sk, "25")
+    f.Reversed = s < 0
+    body.Tip = f
+    finish(body)
+    body = new_body(doc, part, "DcPlug", "12 V plug body")
+    z_dc = g("pcb_top") + g("jack_pin_z")
+    sk, loc, s = xz_sketch(body, "DcPlugSk", -2.5)
+    sk.addGeometry(Part.Circle(loc(JACK_X, z_dc), V(0, 0, 1), 5.0), False)
+    f = pad(body, "DcPlugPad", sk, "25")
+    f.Reversed = s < 0
+    body.Tip = f
+    finish(body)
+    return part
 
 
 # ---------------------------------------------------------------- assembly
@@ -441,6 +576,8 @@ def main():
     make_board(doc, sh)
     make_display(doc, sh)
     make_pico_and_jack(doc, sh)
+    make_case(doc, sh)
+    make_plugs(doc, sh)
     doc.recompute()
 
     bad = [o.Name for o in doc.Objects if "Invalid" in o.State or "Error" in o.State]
