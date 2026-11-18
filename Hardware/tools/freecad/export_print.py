@@ -11,6 +11,11 @@ taken for inches, 2026 glareshield). Run from the repository root:
 
   "C:/Program Files/FreeCAD 1.1/bin/FreeCADCmd.exe" -c "exec(open('Hardware/tools/freecad/export_print.py').read())"
 
+Test plate: set SUBSET first; the files get "-test" and three pieces of the front
+panel (MCDU_Panel_coupons-test.stl) with the holes those keys go into:
+
+  FreeCADCmd.exe -c "SUBSET=['LSK1L','DIR','RADNAV','BRT','DIM','A','OVFY','8','PLUSMINUS']; exec(open('Hardware/tools/freecad/export_print.py').read())"
+
 Reads MCDU.FCStd only; never saves it.
 """
 import os
@@ -24,6 +29,11 @@ OUT = "STL Files"
 GAP = 4.0          # between key flanges on the plate
 PLATE = 250.0
 ORDER = ["lsk", "func", "brtdim", "letter", "number"]
+SUBSET = globals().get("SUBSET")
+SUFFIX = "-test" if SUBSET else ""
+# front panel pieces for the test plate (layout x0, y0, x1, y1): two LSKs; BLANK1, MENU,
+# BRT, DIM on the island; numbers 3 and 6, letters K and P (whole holes)
+COUPONS = [(3.0, 43.0, 17.0, 63.0), (96.0, 110.0, 128.0, 135.0), (40.0, 164.0, 71.0, 194.0)]
 
 os.makedirs(OUT, exist_ok=True)
 doc = App.openDocument(os.path.abspath("3D Files/MCDU.FCStd"))
@@ -38,6 +48,8 @@ def local(obj):
 keys = []
 for o in doc.Objects:
     if o.TypeId == "App::Part" and o.Name.startswith("K_"):
+        if SUBSET and o.Name[2:] not in SUBSET:
+            continue
         ch = {c.Name.split("_")[0]: c for c in o.Group}
         kind = ch["KC"].LinkedObject.Name.split("_", 1)[1]
         black = [local(ch["KC"]), local(ch["KK"])]
@@ -70,7 +82,24 @@ if y + row_h > PLATE:
 for mat, shapes in placed.items():
     comp = Part.makeCompound(shapes)
     m = MeshPart.meshFromShape(Shape=comp, LinearDeflection=0.01, AngularDeflection=0.0873, Relative=False)
-    path = os.path.join(OUT, "MCDU_Keys-%s.stl" % mat)
+    path = os.path.join(OUT, "MCDU_Keys-%s%s.stl" % (mat, SUFFIX))
+    m.write(path)
+    b = m.BoundBox
+    print("OK %-28s facets %8d  x %.1f..%.1f y %.1f..%.1f z %.2f..%.2f" % (
+        os.path.basename(path), m.CountFacets, b.XMin, b.XMax, b.YMin, b.YMax, b.ZMin, b.ZMax))
+if SUBSET:
+    # front panel pieces, face up, side by side above the keys
+    panel = Part.getShape(doc.getObject("PanelPlate"))
+    pieces, x = [], 0.0
+    for x0, y0, x1, y1 in COUPONS:
+        box = Part.makeBox(x1 - x0, y1 - y0, 6.0, V(x0, -y1, -2.0))   # plate and island only
+        s = panel.common(box)
+        s.translate(V(x - x0, 10.0 + y1, 2.0))
+        pieces.append(s)
+        x += x1 - x0 + GAP
+    m = MeshPart.meshFromShape(Shape=Part.makeCompound(pieces), LinearDeflection=0.01,
+                               AngularDeflection=0.0873, Relative=False)
+    path = os.path.join(OUT, "MCDU_Panel_coupons-test.stl")
     m.write(path)
     b = m.BoundBox
     print("OK %-28s facets %8d  x %.1f..%.1f y %.1f..%.1f z %.2f..%.2f" % (
