@@ -32,3 +32,6 @@ Hardware/front_layout.png
 Hardware/front_layout.csv
 Hardware/front_with_keys.stl
 Hardware/front_relief.png
+
+# FreeCAD backups
+*.FCBak
