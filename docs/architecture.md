@@ -138,6 +138,32 @@ official documentation for it.
 * Several clients at once work: the user's iPad already keeps two Safari windows on
   port 8083 (EFB and MCDU).
 
+### Read on the live Fenix (2026-11-18, MSFS 2024)
+
+* **No introspection** (HTTP 400 "Introspection is not allowed", HotChocolate HC0046),
+  and no HTTP query returns datarefs (`dataRef` is a namespace type
+  `DataReferencesQuery` with unknown fields). **The `dataRefs` subscription works** and
+  sends every name's current value on subscribe, then each change: that is how the
+  bridge and `fenix_probe.py` read.
+* `aircraft.mcdu1.display`: XML `<root>` with a `<title>` child, then `<line>` children;
+  lines start large and white, `s`, `g`, `w`… switch size and colour inline, `<` comes
+  as `&lt;`. Blank (all spaces) in cold & dark.
+* **Power:** `system.switches.S_OH_ELEC_BAT1` / `BAT2` / `S_OH_ELEC_EXT_PWR`, indicator
+  `system.indicators.I_OH_ELEC_EXT_PWR_L`. With BAT1 on: `I_CDU1_FAIL` blinks 1 → 0,
+  `I_CDU1_FM` → 1, then the MCDU MENU page. **The panel lit with the aircraft and stayed
+  dark cold & dark** (requirement 3, blank-screen rule, no `--power-ref` needed).
+* **Pedestal lighting knob:** `system.analog.A_PED_LIGHTING_PEDESTAL` (307, then 717
+  after the user turned it; range to find). `system.analog.A_MIP_LIGHTING_FLOOD_PEDESTAL`
+  = 205 also exists (the flood light).
+* **MCDU brightness:** `system.analog.A_CDU1_BRIGHTNESS` / `A_CDU2_BRIGHTNESS` exist
+  (255), but **did not move** when the user pressed DIM three times and BRT once.
+  No `S_CDU1_KEY_BRT` / `DIM` name answered.
+* **Key names that exist** (`system.switches.S_CDU1_KEY_…`): LSK1L, LSK1R, A, 1, DIR,
+  MENU, SLASH, SPACE, DOT, MINUS, CLEAR, ARROW_UP, ARROW_DOWN. Not: CLR, OVFY,
+  OVERFLY, PLUSMINUS, PLUS_MINUS, BRT, DIM. Writing them (the key press) is not tested.
+* **Indicators that exist** (`system.indicators.I_CDU1_…`): FAIL, FM, FM1, FM2, IND,
+  RDY, MCDU_MENU.
+
 ## Serial protocol (2026-11-17)
 
 Defined in `Software/firmware/src/protocol.h`, the reference for both sides.
