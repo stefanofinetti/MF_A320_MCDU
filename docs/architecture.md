@@ -548,6 +548,16 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
   of the manual, page 7), for a future panel mount. Holes 200 mm apart vertically only
   fit the full outline, so **the outline stays 146 × 228 mm**, as the real MCDU and the
   WinCtrl; the 3.5" panel gets a wider bezel round its window.
+* **Hole centres** (back view, page 7, read at 110 dpi): x 4.9 and 141.1, y 14.2, 119.2
+  and 214.2 from the top edge.
+* **Front layout: `Hardware/tools/front_layout.py`** holds every position (keys, lights,
+  window, module, holes) and draws `Hardware/front_layout.png` / `.csv` (not committed).
+  First version 2026-11-18: module PCB at x 27.91 … 122.73, y 35.06 … 94.23 (lit area
+  centred on the unit); window 75.4 × 51.6 (lit area + 0.8); LSK rows y 48.35 … 83.55
+  (block centred where the real LSKs are), columns x 10 / 136, caps 8 × 5; keyboard from
+  the manual's front view; lights where the WinCtrl front view has them (FM1 … FM2 at
+  y 5.4, FAIL / FM upright at x 8.6, MCDU MENU upright at x 135.1). To review with the
+  user before any model.
 * For the desk: a printed stand (feet or a tilted base) screwed to the same 6 holes,
   so the unit itself stays the cockpit-ready part.
 * Waiting for: the display module measurements (`docs/measure_display.html`, local),

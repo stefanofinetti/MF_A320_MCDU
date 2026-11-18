@@ -28,3 +28,5 @@ Thumbs.db
 
 # Test checklists for the user (docs/*.html): local only, see CLAUDE.md
 docs/*.html
+Hardware/front_layout.png
+Hardware/front_layout.csv
