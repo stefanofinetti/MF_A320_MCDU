@@ -65,6 +65,9 @@ on the user's PC only, not in git (see `CLAUDE.md`). This section stays the refe
 - [x] **Start-up page checked (2026-11-18):** first shown on a white background;
   `--invert 0` made it right, and MADCTL 0x28 was right at once (corners, text,
   colours). `config.h` now has `TFT_INVERT 0`.
+- [x] **Backlight dimming from GP8 works** (2026-11-18, `--test --backlight 30` / `255`),
+  after fixing the firmware ('T' reset the level). Total module current not measured:
+  the meter's mA fuse is out; BL itself takes 1 mA.
 - [ ] **Check the start-up page.** Expected:
   - black background, "SF MCDU DISPLAY" at the top;
   - small green **TL** top left, **TR** top right, **BL** bottom left, **BR** bottom
