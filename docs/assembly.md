@@ -109,6 +109,21 @@ The venv in `Software/bridge/.venv` is already installed (2026-11-17). To rebuil
   `.venv\Scripts\python mcdu_bridge.py`. The panel follows the CAPT MCDU; check a
   few pages against the iPad.
 
+## 3. Key print test (2026-11-18)
+
+One key of each type and three pieces of the front panel with the matching holes, before
+printing all 74. Checklist for the bench: `docs/print_test.html` (local).
+
+- [ ] Open `STL Files/MCDU_Keys-test.3mf` in Bambu Studio (written by
+  `Hardware/tools/freecad/export_3mf.py`): 12 objects, each key black / clear / white
+  parts on filaments 1 / 4 / 3. Check the filaments were read; keep the orientation
+  (face up, stem on the bed); 0.2 nozzle, 0.12 layers at least at the top; tree supports.
+- [ ] Legends sharp, white solid, dish on A / 8 / OVFY / +/-, flat on the rectangular keys;
+  torch under the stem lights only the legend.
+- [ ] Fit in the panel pieces (casing + 0.2 per side): slides, no side play.
+- [ ] Protrusion with the flange on the piece's back: letters and numbers 1.8, LSK 1.5,
+  function keys 1.0 above the island.
+
 ## Open points
 
 - Keyboard: key count, matrix, board.
