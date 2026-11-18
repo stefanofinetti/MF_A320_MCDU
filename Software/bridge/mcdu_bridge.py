@@ -377,7 +377,7 @@ async def run(args):
     config = None
     if args.madctl is not None or args.invert is not None:
         config = (args.madctl if args.madctl is not None else 0x28,
-                  args.invert if args.invert is not None else 1)
+                  args.invert if args.invert is not None else 0)
     device = None if args.no_device else Device(args.port, config, args.backlight)
     preview = Preview(args.preview) if args.preview else None
     last = {"grid": "unset"}

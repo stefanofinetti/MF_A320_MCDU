@@ -23,7 +23,7 @@
 
 // IPS panels usually need display inversion on (black background shows white without it).
 // Live test: mcdu_bridge.py --invert 0
-#define TFT_INVERT 1
+#define TFT_INVERT 0  // measured 2026-11-18: the Tenstar panel shows black with 0
 
 // ---- Start-up. With BOOT_TEST_PAGE 1 the panel lights the test page at power-up
 // (bench use). With 0 it stays dark until the bridge says the aircraft is powered.

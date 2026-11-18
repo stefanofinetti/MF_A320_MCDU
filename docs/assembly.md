@@ -62,6 +62,9 @@ on the user's PC only, not in git (see `CLAUDE.md`). This section stays the refe
 - [ ] **Flash the firmware:** hold BOOTSEL, plug the USB cable, and copy
   `Software/firmware/.pio/build/pico/firmware.uf2` onto the `RPI-RP2` drive. The
   Pico restarts on its own.
+- [x] **Start-up page checked (2026-11-18):** first shown on a white background;
+  `--invert 0` made it right, and MADCTL 0x28 was right at once (corners, text,
+  colours). `config.h` now has `TFT_INVERT 0`.
 - [ ] **Check the start-up page.** Expected:
   - black background, "SF MCDU DISPLAY" at the top;
   - small green **TL** top left, **TR** top right, **BL** bottom left, **BR** bottom

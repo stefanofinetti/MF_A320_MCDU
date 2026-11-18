@@ -183,6 +183,8 @@ the drawing is a seller's, not a datasheet.
   | 7 | CS | chip select |
   | 8 | BL | backlight |
   | 9 | SDA-O | SPI data out (MISO), not connected |
+* **Confirmed on the bench (2026-11-18): MADCTL 0x28 (landscape, BGR) and
+  inversion OFF** (`TFT_INVERT 0`; with inversion on the background is white).
 * Controller: 320 × 480 is beyond the ST7789V (240 × 320), so ST7796S as listed.
   Confirmed only when the panel shows the start-up page.
 * Landscape active area 73.44 × 48.96 mm, aspect 3:2, a little wider and lower than
