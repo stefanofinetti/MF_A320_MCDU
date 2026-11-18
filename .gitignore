@@ -41,3 +41,8 @@ Hardware/front_legends.png
 # printing exports
 STL Files/
 *.3mf
+Hardware/MCDU_Main/mcdu.net
+Hardware/pcb_front.png
+Hardware/pcb_back.png
+Hardware/MCDU_Main/MCDU_Main.step
+Hardware/MCDU_Main/*-backups/

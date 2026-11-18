@@ -705,6 +705,51 @@ needs its finishing.
   `A320-MCDU-SMD`) was moved to the Recycle Bin on 2026-11-17 at the user's request:
   this project starts from scratch.
 
+## Main board layout, first version (2026-11-18)
+
+`Hardware/MCDU_Main/MCDU_Main.kicad_pcb`, two layers, 141 × 223 mm, from
+`Hardware/tools/pcbgen/mcdu_pcb.py` (pipeline and scripts copied from the Glareshield V2
+`tools/pcbgen`, design rules from its FCU board: 0.2 clearance, 0.25 / 0.5 tracks,
+0.6 / 0.3 vias):
+
+```
+kicad-cli sch export netlist --format kicadsexpr -o MCDU_Main/mcdu.net MCDU_Main/MCDU_Main.kicad_sch
+cd tools/pcbgen && KPY mcdu_pcb.py ../../MCDU_Main/mcdu.net ../../MCDU_Main/MCDU_Main.kicad_pcb && cd ../..
+KEEP=U sh tools/pcbgen/route_board.sh MCDU_Main/MCDU_Main.kicad_pcb work
+KPY tools/pcbgen/rule_area_vias.py MCDU_Main/MCDU_Main.kicad_pcb
+KCLI pcb drc --format json --schematic-parity --refill-zones --save-board -o work/drc1.json MCDU_Main/MCDU_Main.kicad_pcb
+KPY tools/pcbgen/finish_board.py MCDU_Main/MCDU_Main.kicad_pcb work/drc1.json
+KPY tools/pcbgen/silk_values.py MCDU_Main/MCDU_Main.kicad_pcb
+KPY tools/pcbgen/mcdu_silk.py MCDU_Main/MCDU_Main.kicad_pcb
+```
+(run from `Hardware`). Freerouting gives a different result each run: a rerun means a
+new check; once edited by hand the `.kicad_pcb` is the source.
+
+* **Front:** the 74 tactiles under their keys; one warm white LED per key 5.0 above the
+  6 × 6 switch, 6.1 beside the LSK switch (towards the screen), 6.0 right of BRT / DIM;
+  the spare 75th LED left of BRT / DIM; the indicator LEDs under their windows (RDY at
+  y 10.5, clear of the USB notch and the Pico's USB peg holes); J1 socket at the module's
+  header; J2 jack and F1 at the top right.
+* **Back:** the Pico (USB in the 15 × 3 notch), U2–U4, column and string resistors and
+  caps under the display, where no key pins come through; Q1, Q2 and the 12 V parts by
+  the jack.
+* **Holes:** Ø2.7 at the eight board screws and the four display standoffs, Ø3.4 at the
+  four lower front screws; notches round the two top front-screw columns. **No tracks or
+  vias** within 3.6 of a screw hole and 2.8 of a standoff (rule areas): the panel bosses
+  and tray tubes press there (Freerouting ignored the Edge.Cuts circles on the first run).
+* **Result:** 474 connections, all routed; DRC 0 copper errors, 0 unconnected, schematic
+  parity clean. 51 silkscreen warnings left (long key names over the switch outline,
+  outlines near the edge): cosmetic. Switch reference and key name sit inside the switch
+  body.
+* **Whole unit with the real board** (`mcdu_board_check.py`, the KiCad STEP in place of
+  the placeholders): no overlap. Contacts are the intended ones (tubes and bosses on the
+  board, the module header on J1, the USB plug in the Pico, every stem on its switch with
+  0.035 mm³: the model's actuator is 0.05 over the measured 5.0). Next: 12 V plug 1.4,
+  Pico to the tray back 1.5, J1 to the module PCB 2.3, top LEDs to the tray 2.6. The
+  jack and fuse have no KiCad 3D model: checked through boxes.
+* **Open:** indicator LED colours ("colour TBD"); the order list for the parts not in
+  stock; a 1:1 print to lay the real parts on before ordering.
+
 ## Parts in stock from the Glareshield V2 order (2026-11-18)
 
 The user's real DigiKey cart for the Glareshield (`C:\Users\sfine\Downloads\DigiKey -

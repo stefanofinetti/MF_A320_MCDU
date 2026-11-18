@@ -344,10 +344,6 @@
       {
         "netclass": "Power",
         "pattern": "BL_RET"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "GND"
       }
     ]
   },

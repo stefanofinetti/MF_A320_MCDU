@@ -78,6 +78,32 @@ KEEP_BACK = [(x, y, 5.5) for x, y in L.HOLES]
 for x, y, r in KEEP_BOTH + KEEP_BACK:
     k.circle(x, -y, r, pcbnew.Dwgs_User, 0.1)
 
+
+def keepout(x, y, r, layers):
+    """No tracks or vias within r of a hole (the panel boss / tray tube presses there);
+    the GND pour may still fill it."""
+    z = pcbnew.ZONE(k.board)
+    z.SetIsRuleArea(True)
+    z.SetDoNotAllowTracks(True)
+    z.SetDoNotAllowVias(True)
+    z.SetDoNotAllowPads(False)
+    z.SetDoNotAllowZoneFills(False)
+    z.SetDoNotAllowFootprints(False)
+    ls = pcbnew.LSET()
+    for l in layers:
+        ls.AddLayer(l)
+    z.SetLayerSet(ls)
+    o = z.Outline()
+    o.NewOutline()
+    for i in range(32):
+        a = 2 * math.pi * i / 32
+        o.Append(mm(50 + x + r * math.cos(a)), mm(50 + y + r * math.sin(a)))
+    k.board.Add(z)
+
+
+for x, y, r in KEEP_BOTH:
+    keepout(x, y, r, (pcbnew.F_Cu, pcbnew.B_Cu))
+
 # ---- keys: switches and their LEDs --------------------------------------------------
 items = {it["name"]: it for it in L.layout()}
 ref_of = {name: f"SW{i + 1}" for i, name in enumerate(KEYS)}
