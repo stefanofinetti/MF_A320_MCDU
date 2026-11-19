@@ -105,6 +105,10 @@ PARAMS = [
     ("m25_ins_d", 3.35, "M2.5 heat-set insert (3.5 x 3.0) hole: Glareshield, Ø3.35 prints about 3.2"),
     ("m25_ins_l", 5.0, "M2.5 insert hole depth from the boss end (insert 3.0, the screw tip 0.6 short of the bottom)"),
     ("isl_margin", 1.5, "island edge beyond the key holes"),
+    ("pin_d", 2.0, "island locating pin, on its underside (printed face down, pins up)"),
+    ("pin_h", 1.2, "locating pin height"),
+    ("pin_hole_d", 2.35, "pin hole in the plate's face (Glareshield: Ø2.35 prints about 2.2)"),
+    ("pin_hole_l", 1.5, "pin hole depth into the 2 mm plate"),
     ("bevel", 1.5, "45 degree chamfer round the screen window, in the 2 mm plate"),
     ("tick_w", 0.8, "LSK tick groove width"),
     ("tick_dp", 0.5, "LSK tick groove depth"),
@@ -157,6 +161,9 @@ FRONT_SCREWS = [(5.4, 3.6), (140.6, 3.6), (5.4, 107.0), (140.6, 107.0), (8.6, 20
 # the two top screws sit in the tray's corner: their column is all tray, up to the panel
 FRONT_SCREWS_TOP = [s for s in FRONT_SCREWS if s[1] < 10]
 FRONT_SCREWS_LOW = [s for s in FRONT_SCREWS if s[1] >= 10]
+# island locating pins: the only spots under the island with room (free radius 1.9, above
+# and below BRT / DIM, between the BLANK1 / MENU column and BRT / DIM)
+ISLAND_PINS = [(115.5, 112.3), (115.5, 131.9)]
 SENSORS = [(17.2, 5.9), (128.8, 5.9)]  # decorative light sensor rings (WinCtrl)
 PICO_Y_TOP = 3.5
 BOSSES = [(25, 22), (121, 22), (20, 100), (126, 100), (8, 140), (131, 140),
@@ -590,9 +597,13 @@ def island_outline(items, clr, margin):
 
 
 def make_front_panel(doc, sh, items):
-    """Flat 2 mm plate with a raised island under the rectangular function keys (as the
-    real MCDU), 45 degree bevel round the window, LSK tick grooves, sensor rings, through
-    holes for the front mounting screws; bosses for the board and front screws behind."""
+    """Flat 2 mm plate, 45 degree bevel round the window, LSK tick grooves, sensor rings,
+    through holes for the front mounting screws; bosses for the board and front screws
+    behind. The plate prints face down with no support (2026-11-19, the user).
+    The raised island under the rectangular function keys (as the real MCDU) is its own
+    body, printed face down too and glued on the plate's face: two locating pins on its
+    underside go into blind holes in the plate, hidden under it. Pins only fit at the
+    BRT / DIM end (the webs between keys are 1.5); the keys align the rest."""
     g = sh.get
     clr = g("hole_clr")
     part = new_part(doc, "FrontPanel", "Front panel")
@@ -600,12 +611,6 @@ def make_front_panel(doc, sh, items):
     sk = new_sketch(body, "PlateSk", f"-{P('pan_t')}")
     rounded_rect(sk, 0, -L.H, L.W, 0, g("unit_r"))
     pad(body, "PlatePad", sk, P("pan_t"))
-    # raised island under the function keys
-    sk = new_sketch(body, "IslandSk", z=0.0)
-    pts = [V(x, -y, 0) for x, y in island_outline(items, clr, g("isl_margin"))]
-    for k in range(len(pts)):
-        sk.addGeometry(Part.LineSegment(pts[k], pts[(k + 1) % len(pts)]), False)
-    pad(body, "IslandPad", sk, P("isl_h"))
     # bosses down to the board: board screws and front screws
     sk = new_sketch(body, "BossSk", P("pcb_top"))
     for x, y in BOSSES:
@@ -663,8 +668,37 @@ def make_front_panel(doc, sh, items):
     ticks = body.newObject("PartDesign::Pocket", "TickGrooves")
     ticks.Profile = sk
     ticks.setExpression("Length", P("tick_dp"))
-    body.Tip = ticks
+    # blind holes for the island's locating pins
+    sk = new_sketch(body, "PinHoleSk", z=0.0)
+    for x, y in ISLAND_PINS:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("pin_hole_d") / 2), False)
+    ph = body.newObject("PartDesign::Pocket", "PinHoles")
+    ph.Profile = sk
+    ph.setExpression("Length", P("pin_hole_l"))
+    body.Tip = ph
     finish(body)
+
+    # the island: its own body, glued on the plate's face
+    isl = new_body(doc, part, "PanelIsland", "Raised island (print face down, glue on the plate)")
+    sk = new_sketch(isl, "IslandSk", z=0.0)
+    pts = [V(x, -y, 0) for x, y in island_outline(items, clr, g("isl_margin"))]
+    for k in range(len(pts)):
+        sk.addGeometry(Part.LineSegment(pts[k], pts[(k + 1) % len(pts)]), False)
+    pad(isl, "IslandPad", sk, P("isl_h"))
+    sk = new_sketch(isl, "IslandHolesSk", P("isl_h"))
+    for it in items:
+        if it["kind"] in ("func", "brtdim"):
+            plain_rect(sk, it["x"], -it["y"], it["w"] + 2 * clr, it["h"] + 2 * clr)
+    ih = isl.newObject("PartDesign::Pocket", "IslandHoles")
+    ih.Profile = sk
+    ih.Type = "ThroughAll"
+    sk = new_sketch(isl, "PinSk", z=0.0)
+    for x, y in ISLAND_PINS:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("pin_d") / 2), False)
+    pins = pad(isl, "Pins", sk, P("pin_h"))
+    pins.Reversed = True                                  # down into the plate
+    isl.Tip = pins
+    finish(isl)
     return part
 
 

@@ -36,7 +36,7 @@ print("board solid X %.1f..%.1f Y %.1f..%.1f Z %.2f..%.2f" % (
     board.BoundBox.ZMin, board.BoundBox.ZMax))
 
 others = {}
-for name in ("PanelPlate", "CaseTray", "ModPcb", "ModGlass", "ModBackParts", "HeaderStrip",
+for name in ("PanelPlate", "PanelIsland", "CaseTray", "ModPcb", "ModGlass", "ModBackParts", "HeaderStrip",
              "Standoff1", "Standoff2", "Standoff3", "Standoff4", "UsbPlug", "DcPlug"):
     others[name] = Part.getShape(doc.getObject(name))
 for o in doc.Objects:

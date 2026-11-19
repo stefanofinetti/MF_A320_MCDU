@@ -31,7 +31,7 @@ def write_stl(path, shapes):
 
 doc = App.openDocument(SRC)
 doc.recompute()
-shapes = [Part.getShape(doc.getObject("PanelPlate"))]
+shapes = [Part.getShape(doc.getObject("PanelPlate")), Part.getShape(doc.getObject("PanelIsland"))]
 whites = []
 for o in doc.Objects:
     if o.TypeId == "App::Part" and o.Name.startswith("K_"):

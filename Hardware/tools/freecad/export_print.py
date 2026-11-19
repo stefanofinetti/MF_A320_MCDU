@@ -88,15 +88,20 @@ for mat, shapes in placed.items():
     print("OK %-28s facets %8d  x %.1f..%.1f y %.1f..%.1f z %.2f..%.2f" % (
         os.path.basename(path), m.CountFacets, b.XMin, b.XMax, b.YMin, b.YMax, b.ZMin, b.ZMax))
 if SUBSET:
-    # front panel pieces, face up, side by side above the keys
-    panel = Part.getShape(doc.getObject("PanelPlate"))
+    # front panel and island pieces, face down as the real parts print, above the keys
     pieces, x = [], 0.0
-    for x0, y0, x1, y1 in COUPONS:
-        box = Part.makeBox(x1 - x0, y1 - y0, 6.0, V(x0, -y1, -2.0))   # plate and island only
-        s = panel.common(box)
-        s.translate(V(x - x0, 10.0 + y1, 2.0))
-        pieces.append(s)
-        x += x1 - x0 + GAP
+    for body in ("PanelPlate", "PanelIsland"):
+        panel = Part.getShape(doc.getObject(body))
+        for x0, y0, x1, y1 in COUPONS:
+            box = Part.makeBox(x1 - x0, y1 - y0, 6.0, V(x0, -y1, -2.0))
+            s = panel.common(box)
+            if s.Volume < 1.0:
+                continue
+            s.rotate(V(0, 0, 0), V(1, 0, 0), 180)
+            bb = s.BoundBox
+            s.translate(V(x - bb.XMin, 10.0 - bb.YMin, -bb.ZMin))
+            pieces.append(s)
+            x += bb.XLength + GAP
     m = MeshPart.meshFromShape(Shape=Part.makeCompound(pieces), LinearDeflection=0.01,
                                AngularDeflection=0.0873, Relative=False)
     path = os.path.join(OUT, "MCDU_Panel_coupons-test.stl")

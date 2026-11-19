@@ -954,3 +954,25 @@ case*, *Hub features on the FCU case*). Printed small holes come out about 0.15 
 * Whole-unit check after the change: no overlap, closest pairs unchanged (header 0.31,
   spacers 0.49 from the glass, jack 0.75 from the tray, keys 0.80).
 
+## Front panel in two printed parts (2026-11-19, the user)
+
+The one-piece panel had no flat side: face up, the bosses (16 deep) needed support under
+the whole plate; face down, the 2 mm island under the rectangular keys needed support under
+the whole face, ruining it. Now:
+
+* **`FrontPanel/PanelPlate`**: the flat plate with the bosses, the front screw columns, the
+  bevel, the tick grooves and the sensor rings. **Prints face down, no support**: checked
+  on the solid, the only ceilings over air are the 0.8 tick and ring grooves and the
+  Ø2.35 pin holes, all short bridges.
+* **`FrontPanel/PanelIsland`**: the L-shaped island, 2 thick, with the 20 rectangular key
+  holes. **Prints face down** too (same finish as the plate) and is **glued** on the
+  plate's face (CA or a PLA glue, thin, away from the hole edges).
+* **Locating pins:** Ø2 × 1.2 on the island's underside into Ø2.35 × 1.5 blind holes in
+  the plate's face, hidden under the island. The webs between the keys are 1.5 (largest
+  free circle radius 1.3), so pins fit only at the BRT / DIM end, above and below the
+  two keys: (115.5, 112.3) and (115.5, 131.9), free radius 1.9. They fix that end; the
+  rest is aligned by the keys: glue with a few rectangular keys dry in their holes at the
+  far end (DIR, SLEW_DOWN).
+* The keys sit 0.20 from the island's hole walls (`hole_clr`, as in the plate).
+* Print coupons (`export_print.py`, `export_3mf.py`): plate and island pieces, both face down.
+

@@ -59,11 +59,17 @@ for o in doc.Objects:
         objects.append(dict(name=name, kind=kind, parts=parts))
 objects.sort(key=lambda k: (ORDER.index(k["kind"]), k["name"]))
 if SUBSET:
-    panel = Part.getShape(doc.getObject("PanelPlate"))
-    for i, (x0, y0, x1, y1) in enumerate(COUPONS):
-        s = panel.common(Part.makeBox(x1 - x0, y1 - y0, 6.0, V(x0, -y1, -2.0)))
-        s.translate(V(-(x0 + x1) / 2, (y0 + y1) / 2, 0))
-        objects.append(dict(name="Panel piece %d" % (i + 1), kind="panel", parts=[("Panel piece %d" % (i + 1), "black", s)]))
+    # plate and island pieces, each face down as the real parts print
+    for body in ("PanelPlate", "PanelIsland"):
+        panel = Part.getShape(doc.getObject(body))
+        for i, (x0, y0, x1, y1) in enumerate(COUPONS):
+            s = panel.common(Part.makeBox(x1 - x0, y1 - y0, 6.0, V(x0, -y1, -2.0)))
+            if s.Volume < 1.0:
+                continue
+            s.translate(V(-(x0 + x1) / 2, (y0 + y1) / 2, 0))
+            s.rotate(V(0, 0, 0), V(1, 0, 0), 180)
+            nm = "%s piece %d" % ("Panel" if body == "PanelPlate" else "Island", i + 1)
+            objects.append(dict(name=nm, kind="panel", parts=[(nm, "black", s)]))
 
 # every object: shift so its own frame has the box centred on X/Y and the bottom at Z 0
 for ob in objects:

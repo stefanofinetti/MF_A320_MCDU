@@ -73,6 +73,8 @@ def intended(a, b, sh=None):
     # key flange rests on the panel's back face
     if "FrontPanel.PanelPlate" in pair and ({ca, cb} & {"key", "LSK key"}):
         return "flange on panel"
+    if pair == {"FrontPanel.PanelPlate", "FrontPanel.PanelIsland"}:
+        return "island glued on the plate"
     if pair == {"FrontPanel.PanelPlate", "Display.ModGlass"}:
         return "glass on the panel round the window"
     if "Display.ModPcb" in pair and (na.startswith("Display.Spacer") or nb.startswith("Display.Spacer")):
