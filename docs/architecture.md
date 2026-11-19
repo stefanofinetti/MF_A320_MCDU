@@ -607,7 +607,7 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
   * **45° bevel** 1.5 deep round the screen window, in the 2 mm plate.
   * **LSK ticks, lit** (2026-11-19, the user): 1.0 × 17.5 slots through the plate from 1 mm
     past each LSK hole to 1 mm short of the bevel, filled in the same print with white
-    on the face (0.32, two 0.16 layers: more cuts too much light) and clear behind
+    on the face (0.24, two 0.12 layers at the 0.2 nozzle: more cuts too much light) and clear behind
     (bodies TickWhite, TickClear). The last 4.9 mm towards the screen lie over the
     display module's PCB, 4 mm behind the plate: that end gets light only from the side
     and along the clear, so expect it a little dimmer; the LSK LED is under the start.
@@ -618,7 +618,7 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
     tray side) down to 0.3 from the board, round the window and its LED (RDY's LED sits
     at y 10.5, the tube reaches it), so the amber / green never mixes with the white key
     light in the cavity. The blank light has a tube too and stays dark. **Legends:** the
-    letters (B612 Bold, 3.0 high) are cut in a black mask of three 0.16 layers on the face
+    letters (B612 Bold, 3.0 high) are cut in a black mask of 0.48 (four 0.12 layers) on the face
     and filled with clear, so only the letters light; the side lights stack their letters
     upright (see Front reference). The blank light's mask is solid. Colours: plate,
     bosses, columns, tubes and island grey-blue (slot 2), frames black (1), tick face

@@ -1,15 +1,15 @@
-"""Export the MCDU front panel for printing (0.4 nozzle), both parts face down:
+"""Export the MCDU front panel for printing (0.2 nozzle, 0.12 layers: the user, 2026-11-19, so the indicator letters get three lines), both parts face down:
 
   STL Files/MCDU_Panel.3mf       the plate as one object of four filaments: plate, bosses,
                                  screw columns and indicator light tubes grey-blue (slot 2,
                                  the user's structure colour); the frames round the
                                  indicator windows black (slot 1); the tick fill white on
-                                 the face (slot 3, two 0.16 layers); the tick and window
+                                 the face (slot 3, two 0.12 layers); the tick and window
                                  fill clear (slot 4)
   STL Files/MCDU_Island.stl      the raised island, one colour (grey-blue, slot 2), pins up
 
 The plate's face is on the bed (no support, checked 2026-11-19); the island too. Print the
-plate with 0.16 layers (first layer 0.16 or 0.2: either way the white is two layers).
+plate with 0.12 layers (first layer 0.10 or 0.12: either way the white is two layers).
 Run from the repository root:
 
   "C:/Program Files/FreeCAD 1.1/bin/FreeCADCmd.exe" -c "exec(open('Hardware/tools/freecad/export_panel.py').read())"
