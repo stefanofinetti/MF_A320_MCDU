@@ -610,7 +610,7 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
     and a Ø6 tray column under it (board hole Ø3.4).
   * Relief view: `Hardware/tools/freecad/export_front_stl.py` then
     `Hardware/tools/stl_heightmap.py` (`Hardware/front_relief.png`, not committed).
-* **Front panel holes and bosses:** key holes (casing + 0.2 per side) and light windows;
+* **Front panel holes and bosses:** key holes (casing + 0.3 per side in the plate, + 0.4 in the island: `hole_clr`, `isl_clr`) and light windows;
   eight Ø6 bosses from the panel down to the board for M2.5 screws at
   (25, 22), (121, 22), (20, 100), (126, 100), (8, 140), (131, 140), (55.5, 222.5),
   (112, 222.5) (layout coordinates).
@@ -973,6 +973,6 @@ the whole face, ruining it. Now:
   two keys: (115.5, 112.3) and (115.5, 131.9), free radius 1.9. They fix that end; the
   rest is aligned by the keys: glue with a few rectangular keys dry in their holes at the
   far end (DIR, SLEW_DOWN).
-* The keys sit 0.20 from the island's hole walls (`hole_clr`, as in the plate).
+* The keys sit 0.30 from the plate's hole walls (`hole_clr`) and 0.40 from the island's (`isl_clr`), 2026-11-19, the user: holes print about 0.15 small (Glareshield), the keys about 0.05 big, so about 0.1 per side is left in the plate; the island's extra 0.1 takes the gluing offset (pins Ø2 in Ø2.35). Webs: 1.3 between function rows in the plate, 1.1 in the island; 1.2 and 1.0 between the arrows.
 * Print coupons (`export_print.py`, `export_3mf.py`): plate and island pieces, both face down.
 

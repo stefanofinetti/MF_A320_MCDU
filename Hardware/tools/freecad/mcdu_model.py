@@ -35,7 +35,8 @@ PARAMS = [
     ("unit_h", L.H, "outline height"),
     ("unit_r", 3.0, "outline corner radius"),
     ("pan_t", 2.0, "front panel thickness"),
-    ("hole_clr", 0.2, "gap round each key in its panel hole, per side"),
+    ("hole_clr", 0.3, "gap round each key in its panel hole, per side (holes print about 0.15 small)"),
+    ("isl_clr", 0.4, "gap round each key in the glued island's hole, per side: 0.1 more than the plate for the gluing offset"),
     ("wall", 0.5, "key casing wall (black, stops light leaking sideways)"),
     ("flange_ext", 0.5, "key flange / lip beyond the casing, per side (stop under the panel)"),
     ("flange_t", 0.5, "thickness of the casing lip and of the clear flange"),
@@ -603,7 +604,7 @@ def make_front_panel(doc, sh, items):
     The raised island under the rectangular function keys (as the real MCDU) is its own
     body, printed face down too and glued on the plate's face: two locating pins on its
     underside go into blind holes in the plate, hidden under it. Pins only fit at the
-    BRT / DIM end (the webs between keys are 1.5); the keys align the rest."""
+    BRT / DIM end (the webs between keys are 1.0 to 1.3); the keys align the rest."""
     g = sh.get
     clr = g("hole_clr")
     part = new_part(doc, "FrontPanel", "Front panel")
@@ -681,14 +682,15 @@ def make_front_panel(doc, sh, items):
     # the island: its own body, glued on the plate's face
     isl = new_body(doc, part, "PanelIsland", "Raised island (print face down, glue on the plate)")
     sk = new_sketch(isl, "IslandSk", z=0.0)
-    pts = [V(x, -y, 0) for x, y in island_outline(items, clr, g("isl_margin"))]
+    iclr = g("isl_clr")
+    pts = [V(x, -y, 0) for x, y in island_outline(items, iclr, g("isl_margin"))]
     for k in range(len(pts)):
         sk.addGeometry(Part.LineSegment(pts[k], pts[(k + 1) % len(pts)]), False)
     pad(isl, "IslandPad", sk, P("isl_h"))
     sk = new_sketch(isl, "IslandHolesSk", P("isl_h"))
     for it in items:
         if it["kind"] in ("func", "brtdim"):
-            plain_rect(sk, it["x"], -it["y"], it["w"] + 2 * clr, it["h"] + 2 * clr)
+            plain_rect(sk, it["x"], -it["y"], it["w"] + 2 * iclr, it["h"] + 2 * iclr)
     ih = isl.newObject("PartDesign::Pocket", "IslandHoles")
     ih.Profile = sk
     ih.Type = "ThroughAll"
