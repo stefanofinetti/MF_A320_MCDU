@@ -73,10 +73,15 @@ def intended(a, b, sh=None):
     # key flange rests on the panel's back face
     if "FrontPanel.PanelPlate" in pair and ({ca, cb} & {"key", "LSK key"}):
         return "flange on panel"
+    if pair == {"FrontPanel.LightFrame", "FrontPanel.PanelIsland"}:
+        return "island glued on the plate"            # its edge covers 0.9 of the FAIL / FM frame
+    if pair == {"Case.CaseTray", "FrontPanel.LightFrame"}:
+        return "tray on panel (walls, front screw columns)"
     if pair == {"FrontPanel.PanelPlate", "FrontPanel.PanelIsland"}:
         return "island glued on the plate"
-    if pair <= {"FrontPanel.PanelPlate", "FrontPanel.TickWhite", "FrontPanel.TickClear"}:
-        return "tick fill in its slot (one print, three filaments)"
+    if pair <= {"FrontPanel.PanelPlate", "FrontPanel.TickWhite", "FrontPanel.TickClear",
+                "FrontPanel.LightFill", "FrontPanel.LightFrame", "FrontPanel.LightTubes"}:
+        return "plate, tick and light fill, light tubes (one print, four filaments)"
     if pair == {"FrontPanel.PanelPlate", "Display.ModGlass"}:
         return "glass on the panel round the window"
     if "Display.ModPcb" in pair and (na.startswith("Display.Spacer") or nb.startswith("Display.Spacer")):

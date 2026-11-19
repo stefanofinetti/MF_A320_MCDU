@@ -358,6 +358,11 @@ vector, so positions can be measured in the PDF (PyMuPDF `get_drawings`).
   | 33–44 | 1–9, `.`, 0, `+/-` (round keys) |
   | 45–74 | A–Z, `/`, SP, OVFY, CLR |
 
+* **Front reference** (the user's photo of the lit Fenix MCDU and the WinCtrl drawing,
+  2026-11-18): the indicators show lit letters only on a dark window; the side ones
+  (FAIL, FM left, MCDU MENU right) stack upright letters one under the other, MCDU and
+  MENU with a gap; lit colours FM1, IND, FM2, FAIL amber, RDY green, FM and MCDU MENU
+  white; the LSK tick bars are lit. Look here before asking how the front looks.
 * **Indicator lights:** FM1, IND, RDY, a blank one, FM2 above the screen; FAIL and FM
   on the left of the keypad, MCDU MENU on the right. The WinCtrl unit also has a
   light sensor above the screen (not needed here).
@@ -606,7 +611,18 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
     (bodies TickWhite, TickClear). The last 4.9 mm towards the screen lie over the
     display module's PCB, 4 mm behind the plate: that end gets light only from the side
     and along the clear, so expect it a little dimmer; the LSK LED is under the start.
-    Export: `export_panel.py` (MCDU_Panel.3mf, three filaments; MCDU_Island.stl). **Decorative
+    Export: `export_panel.py` (MCDU_Panel.3mf, four filaments; MCDU_Island.stl). **Indicator
+    lights** (2026-11-19, the user): each window filled with clear through the plate
+    (unlit it vanishes; white would show), in a 2.5 black frame (LightFrame; FAIL and FM
+    share one) in the grey face; behind it a grey tube (LightTubes, wall 2.0, 1.3 on the
+    tray side) down to 0.3 from the board, round the window and its LED (RDY's LED sits
+    at y 10.5, the tube reaches it), so the amber / green never mixes with the white key
+    light in the cavity. The blank light has a tube too and stays dark. **Legends:** the
+    letters (B612 Bold, 3.0 high) are cut in a black mask of three 0.16 layers on the face
+    and filled with clear, so only the letters light; the side lights stack their letters
+    upright (see Front reference). The blank light's mask is solid. Colours: plate,
+    bosses, columns, tubes and island grey-blue (slot 2), frames black (1), tick face
+    white (3), tick and window fill clear (4). **Decorative
     light-sensor rings** at (17.2, 5.9) and (128.8, 5.9).
   * **Six front mounting screws (M3, Ø3.4 through the whole unit)** where the WinCtrl front
     view has its screws: (5.4, 3.6), (140.6, 3.6), (5.4, 107), (140.6, 107), (8.6, 200),

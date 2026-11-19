@@ -114,6 +114,12 @@ PARAMS = [
     ("tick_w", 1.0, "LSK tick: slot through the plate, lit from behind (1.0: two and a half 0.4 lines)"),
     ("tick_white_t", 0.32, "LSK tick: white on the face, two 0.16 layers (the plate prints face down)"),
     ("tick_dp", 0.5, "sensor ring groove depth"),
+    ("light_mask_t", 0.48, "indicator legend: black mask on the face, three 0.16 layers (stops the LED round the letters)"),
+    ("light_cap", 3.0, "indicator legend letter height (B612 Bold: about 0.48 strokes, the least a 0.4 nozzle keeps open)"),
+    ("light_frame", 2.5, "black frame round each indicator window in the grey face, through the plate"),
+    ("tube_t", 2.0, "indicator light tube wall (grey, slot 2): thick enough to print solid"),
+    ("tube_gap", 0.3, "indicator light tube end to the board's top face"),
+    ("tube_led_m", 0.5, "indicator light tube inside: margin round the LED's pads"),
     ("fs_hole_d", 3.4, "front mounting screw (M3) through the whole unit"),
     ("fs_col_d", 6.0, "column round each front screw (panel boss, tray column); 0.4 clear of the side walls"),
     ("pico_w", 21.0, "Raspberry Pi Pico"),
@@ -167,6 +173,11 @@ FRONT_SCREWS_LOW = [s for s in FRONT_SCREWS if s[1] >= 10]
 # and below BRT / DIM, between the BLANK1 / MENU column and BRT / DIM)
 ISLAND_PINS = [(115.5, 112.3), (115.5, 131.9)]
 SENSORS = [(17.2, 5.9), (128.8, 5.9)]  # decorative light sensor rings (WinCtrl)
+# indicator LEDs on the board (mcdu_pcb.py): x, y, rotated 90; the blank light has none
+LIGHT_LED = {"FM1": (40.8, 5.4, False), "IND": (56.8, 5.4, False), "RDY": (72.8, 10.5, False),
+             "FM2": (104.8, 5.4, False), "FAIL": (8.6, 159.5, True), "FM": (8.6, 176.5, True),
+             "MCDU_MENU": (135.1, 167.0, True)}
+LED_PADS = (2.2, 0.9)   # 1206 hand-solder footprint: half extent of the pads
 PICO_Y_TOP = 3.5
 BOSSES = [(25, 22), (121, 22), (20, 100), (126, 100), (8, 140), (131, 140),
           (55.5, 222.5), (112, 222.5)]
@@ -359,6 +370,61 @@ def legend_lines(it):
     if name in LEGENDS:
         return LEGENDS[name]
     return [name]          # letters and digits
+
+
+# indicator legends (the user's photo, 2026-11-18): lit letters only; the side lights stack
+# their letters upright, one under the other ("" = the gap between MCDU and MENU)
+LIGHT_TEXT = {"FM1": ["FM1"], "IND": ["IND"], "RDY": ["RDY"], "FM2": ["FM2"],
+              "FAIL": list("FAIL"), "FM": list("FM"), "MCDU_MENU": list("MCDU") + [""] + list("MENU")}
+
+
+def light_legend_geometry(sh, it):
+    """Sketch geometry of an indicator's letters at the window (layout x, y), or []."""
+    import Draft
+    lines = LIGHT_TEXT.get(it["name"], [])
+    if not lines:
+        return []
+    if "doc" not in _tmp:
+        _tmp["doc"] = App.newDocument("LegendTmp")
+    tmp = _tmp["doc"]
+    cap = sh.get("light_cap")
+    ref = Draft.make_shapestring(String="M", FontFile=FONT, Size=cap)
+    tmp.recompute()
+    size = cap * cap / ref.Shape.BoundBox.YLength            # font size giving that cap height
+    tmp.removeObject(ref.Name)
+    gap, word = 0.9, 1.8            # between stacked letters; between MCDU and MENU
+    real = [ln for ln in lines if ln]
+    # spacing after each real line: word gap where a "" follows, else the letter gap
+    after = []
+    for k, ln in enumerate(lines):
+        if ln:
+            after.append(word if k + 1 < len(lines) and lines[k + 1] == "" else gap)
+    after[-1] = 0.0
+    avail_w, avail_h = it["w"] - 0.6, it["h"] - 0.6
+    for _ in range(6):
+        strings = [Draft.make_shapestring(String=ln, FontFile=FONT, Size=size) for ln in real]
+        tmp.recompute()
+        boxes = [st.Shape.BoundBox for st in strings]
+        tot = sum(bx.YLength for bx in boxes) + sum(after)
+        wid = max(bx.XLength for bx in boxes)
+        scale = min(1.0, avail_w / wid, avail_h / tot)
+        if scale > 0.98:
+            break
+        for st in strings:
+            tmp.removeObject(st.Name)
+        size *= scale * 0.98
+    geo = []
+    y = tot / 2
+    for st, bx, sp in zip(strings, boxes, after):
+        dx, dy = it["x"] - (bx.XMin + bx.XMax) / 2, -it["y"] + y - bx.YMax
+        y -= bx.YLength + sp
+        sk = Draft.make_sketch(st, autoconstraints=False)
+        tmp.recompute()
+        for gm in sk.Geometry:
+            gm = gm.copy()
+            gm.translate(V(dx, dy, 0))
+            geo.append(gm)
+    return geo
 
 
 def legend_geometry(sh, it):
@@ -598,6 +664,25 @@ def island_outline(items, clr, margin):
     return [(x0, a[1]), (a[2], a[1]), (a[2], a[3]), (b[2], a[3]), (b[2], b[3]), (x0, b[3])]
 
 
+def light_frames(items, f):
+    """Outer boxes (x0, y0, x1, y1) of the black frames round the indicator windows,
+    merged where two frames overlap (FAIL and FM), each with the windows inside it."""
+    boxes = []
+    for it in items:
+        if it["kind"] != "light":
+            continue
+        b = [it["x"] - it["w"] / 2 - f, it["y"] - it["h"] / 2 - f,
+             it["x"] + it["w"] / 2 + f, it["y"] + it["h"] / 2 + f, [it]]
+        for o in boxes:
+            if b[0] < o[2] and o[0] < b[2] and b[1] < o[3] and o[1] < b[3]:
+                o[0], o[1], o[2], o[3] = min(o[0], b[0]), min(o[1], b[1]), max(o[2], b[2]), max(o[3], b[3])
+                o[4].append(it)
+                break
+        else:
+            boxes.append(b)
+    return boxes
+
+
 def make_front_panel(doc, sh, items):
     """Flat 2 mm plate, 45 degree bevel round the window, LSK tick grooves, sensor rings,
     through holes for the front mounting screws; bosses for the board and front screws
@@ -645,9 +730,11 @@ def make_front_panel(doc, sh, items):
         if it["kind"] == "number":
             sk.addGeometry(Part.Circle(V(it["x"], -it["y"], 0), V(0, 0, 1), it["d"] / 2 + clr), False)
         elif it["kind"] == "light":
-            plain_rect(sk, it["x"], -it["y"], it["w"], it["h"])
+            continue                                  # the frame's box, below
         else:
             plain_rect(sk, it["x"], -it["y"], it["w"] + 2 * clr, it["h"] + 2 * clr)
+    for x0, y0, x1, y1, _ in light_frames(items, g("light_frame")):
+        plain_rect(sk, (x0 + x1) / 2, -(y0 + y1) / 2, x1 - x0, y1 - y0)
     for x, y in FRONT_SCREWS:
         sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_hole_d") / 2), False)
     holes = body.newObject("PartDesign::Pocket", "HolesPocket")
@@ -697,6 +784,62 @@ def make_front_panel(doc, sh, items):
             plain_rect(sk, *tk)
         fb.Tip = pad(fb, name + "Pad", sk, t)
         finish(fb)
+
+    # indicator lights (2026-11-19, the user): the window filled with clear through the
+    # plate (unlit it vanishes, white would show), in a black frame 2.5 wide in the grey
+    # face, and a grey tube
+    # behind, from the plate down to the board round its LED, so the coloured LED and
+    # the white key light never mix. Inside the tube: air.
+    lights = [it for it in items if it["kind"] == "light"]
+    mask = P("light_mask_t")
+    texts = {it["name"]: light_legend_geometry(sh, it) for it in lights}
+    # clear: the window behind the mask, and the letters in the mask
+    fb = new_body(doc, part, "LightFill", "Indicator windows and letters (clear)")
+    sk = new_sketch(fb, "LightFillSk", f"-{P('pan_t')}")
+    for it in lights:
+        plain_rect(sk, it["x"], -it["y"], it["w"], it["h"])
+    pad(fb, "LightFillPad", sk, f"{P('pan_t')} - {mask}")
+    sk = new_sketch(fb, "LightLettersSk", f"-{mask}")
+    for it in lights:
+        for gm in texts[it["name"]]:
+            sk.addGeometry(gm, False)
+    fb.Tip = pad(fb, "LightLettersPad", sk, mask)
+    finish(fb)
+    # black: the frame round each window through the plate (the face is grey), and the
+    # mask over the window on the face with the letters cut out (the blank light: no letters)
+    fr = new_body(doc, part, "LightFrame", "Indicator frames and legend masks (black)")
+    sk = new_sketch(fr, "LightFrameSk", f"-{P('pan_t')}")
+    for x0, y0, x1, y1, its in light_frames(items, g("light_frame")):
+        plain_rect(sk, (x0 + x1) / 2, -(y0 + y1) / 2, x1 - x0, y1 - y0)
+        for it in its:
+            plain_rect(sk, it["x"], -it["y"], it["w"], it["h"])
+    pad(fr, "LightFramePad", sk, P("pan_t"))
+    sk = new_sketch(fr, "LightMaskSk", f"-{mask}")
+    for it in lights:
+        plain_rect(sk, it["x"], -it["y"], it["w"], it["h"])
+        for gm in texts[it["name"]]:
+            sk.addGeometry(gm, False)
+    fr.Tip = pad(fr, "LightMaskPad", sk, mask)
+    finish(fr)
+    tb = new_body(doc, part, "LightTubes", "Indicator light tubes (grey)")
+    sk = new_sketch(tb, "LightTubesSk", f"{P('pcb_top')} + {P('tube_gap')}")
+    t, m, cw = g("tube_t"), g("tube_led_m"), g("case_wall")
+    lo_x, lo_y, hi_x, hi_y = cw + 0.3, cw + 0.3, L.W - cw - 0.3, L.H - cw - 0.3   # clear of the tray walls
+    for it in lights:
+        x0, x1 = it["x"] - it["w"] / 2, it["x"] + it["w"] / 2
+        y0, y1 = it["y"] - it["h"] / 2, it["y"] + it["h"] / 2
+        led = LIGHT_LED.get(it["name"])
+        if led:
+            lx, ly, rot = led
+            ex, ey = (LED_PADS[1], LED_PADS[0]) if rot else LED_PADS
+            x0, x1 = min(x0, lx - ex - m), max(x1, lx + ex + m)
+            y0, y1 = min(y0, ly - ey - m), max(y1, ly + ey + m)
+        ox0, oy0 = max(x0 - t, lo_x), max(y0 - t, lo_y)
+        ox1, oy1 = min(x1 + t, hi_x), min(y1 + t, hi_y)
+        plain_rect(sk, (ox0 + ox1) / 2, -(oy0 + oy1) / 2, ox1 - ox0, oy1 - oy0)
+        plain_rect(sk, (x0 + x1) / 2, -(y0 + y1) / 2, x1 - x0, y1 - y0)
+    tb.Tip = pad(tb, "LightTubesPad", sk, f"-({P('pcb_top')}) - {P('tube_gap')} - {P('pan_t')}")
+    finish(tb)
 
     # the island: its own body, glued on the plate's face
     isl = new_body(doc, part, "PanelIsland", "Raised island (print face down, glue on the plate)")

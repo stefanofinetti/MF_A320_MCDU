@@ -1,9 +1,12 @@
 """Export the MCDU front panel for printing (0.4 nozzle), both parts face down:
 
-  STL Files/MCDU_Panel.3mf       the plate as one object of three parts: plate (black,
-                                 slot 1), tick fill white (slot 3, two 0.16 layers on the
-                                 face) and tick fill clear (slot 4, the rest of the slot)
-  STL Files/MCDU_Island.stl      the raised island, one colour (black), pins up
+  STL Files/MCDU_Panel.3mf       the plate as one object of four filaments: plate, bosses,
+                                 screw columns and indicator light tubes grey-blue (slot 2,
+                                 the user's structure colour); the frames round the
+                                 indicator windows black (slot 1); the tick fill white on
+                                 the face (slot 3, two 0.16 layers); the tick and window
+                                 fill clear (slot 4)
+  STL Files/MCDU_Island.stl      the raised island, one colour (grey-blue, slot 2), pins up
 
 The plate's face is on the bed (no support, checked 2026-11-19); the island too. Print the
 plate with 0.16 layers (first layer 0.16 or 0.2: either way the white is two layers).
@@ -23,7 +26,7 @@ import Part
 
 V = App.Vector
 OUT = "STL Files"
-FILAMENT = {"black": 1, "white": 3, "clear": 4}
+FILAMENT = {"black": 1, "grey": 2, "white": 3, "clear": 4}
 
 
 def face_down(shape):
@@ -48,9 +51,14 @@ doc.recompute()
 os.makedirs(OUT, exist_ok=True)
 
 # ---- plate: three parts in one frame, centred on the 256 plate, face on the bed
-parts = [("Plate", "black", face_down(Part.getShape(doc.getObject("PanelPlate")))),
-         ("Tick white", "white", face_down(Part.getShape(doc.getObject("TickWhite")))),
-         ("Tick clear", "clear", face_down(Part.getShape(doc.getObject("TickClear"))))]
+def shape(name):
+    return Part.getShape(doc.getObject(name))
+
+
+parts = [("Plate", "grey", face_down(shape("PanelPlate").fuse(shape("LightTubes")).removeSplitter())),
+         ("Window frames", "black", face_down(shape("LightFrame"))),
+         ("Tick white", "white", face_down(shape("TickWhite"))),
+         ("Clear fill", "clear", face_down(Part.makeCompound([shape("TickClear"), shape("LightFill")])))]
 bb = Part.makeCompound([p[2] for p in parts]).BoundBox
 shift = V(-(bb.XMin + bb.XMax) / 2, -(bb.YMin + bb.YMax) / 2, -bb.ZMin)
 res, cfg = [], []
