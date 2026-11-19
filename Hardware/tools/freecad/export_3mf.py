@@ -14,7 +14,7 @@ pieces and the file name; a SUBSET that names no key gives a panel-only file. Th
 of the two-part panel at 0.4 against keys at 0.2 (2026-11-19), two files, two prints:
 
   ... -c "SUBSET=['SLEW_LEFT','SLEW_UP','SLEW_RIGHT','SLEW_DOWN','BLANK1','MENU','BRT','DIM']; COUPONS=[]; NAME='MCDU_Keys-fit'; exec(open(...).read())"
-  ... -c "SUBSET=['-']; COUPONS=[(10.0, 144.0, 49.0, 168.0), (97.0, 108.0, 129.0, 136.0), (3.0, 44.0, 34.0, 60.0)]; NAME='MCDU_Panel-fit'; exec(open(...).read())"
+  ... -c "SUBSET=['-']; COUPONS=[(10.0, 140.0, 49.0, 168.0), (97.0, 108.0, 129.0, 136.0), (3.0, 44.0, 34.0, 60.0)]; NAME='MCDU_Panel-fit'; exec(open(...).read())"
 
 Reads MCDU.FCStd only; never saves it.
 """
