@@ -75,6 +75,8 @@ def intended(a, b, sh=None):
         return "flange on panel"
     if pair == {"FrontPanel.PanelPlate", "FrontPanel.PanelIsland"}:
         return "island glued on the plate"
+    if pair <= {"FrontPanel.PanelPlate", "FrontPanel.TickWhite", "FrontPanel.TickClear"}:
+        return "tick fill in its slot (one print, three filaments)"
     if pair == {"FrontPanel.PanelPlate", "Display.ModGlass"}:
         return "glass on the panel round the window"
     if "Display.ModPcb" in pair and (na.startswith("Display.Spacer") or nb.startswith("Display.Spacer")):

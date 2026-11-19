@@ -111,8 +111,9 @@ PARAMS = [
     ("pin_hole_d", 2.35, "pin hole in the plate's face (Glareshield: Ø2.35 prints about 2.2)"),
     ("pin_hole_l", 1.5, "pin hole depth into the 2 mm plate"),
     ("bevel", 1.5, "45 degree chamfer round the screen window, in the 2 mm plate"),
-    ("tick_w", 0.8, "LSK tick groove width"),
-    ("tick_dp", 0.5, "LSK tick groove depth"),
+    ("tick_w", 1.0, "LSK tick: slot through the plate, lit from behind (1.0: two and a half 0.4 lines)"),
+    ("tick_white_t", 0.32, "LSK tick: white on the face, two 0.16 layers (the plate prints face down)"),
+    ("tick_dp", 0.5, "sensor ring groove depth"),
     ("fs_hole_d", 3.4, "front mounting screw (M3) through the whole unit"),
     ("fs_col_d", 6.0, "column round each front screw (panel boss, tray column); 0.4 clear of the side walls"),
     ("pico_w", 21.0, "Raspberry Pi Pico"),
@@ -652,9 +653,10 @@ def make_front_panel(doc, sh, items):
     holes = body.newObject("PartDesign::Pocket", "HolesPocket")
     holes.Profile = sk
     holes.Type = "ThroughAll"
-    # LSK tick grooves from each LSK hole to the bevel, and the sensor rings
-    sk = new_sketch(body, "TickSk", z=0.0)
+    # LSK ticks from each LSK hole to the bevel: slots through the plate, filled with clear
+    # and two layers of white on the face (TickWhite, TickClear), lit by the LEDs behind
     tw = g("tick_w")
+    ticks = []
     for it in items:
         if it["kind"] != "lsk":
             continue
@@ -662,13 +664,21 @@ def make_front_panel(doc, sh, items):
             a, c = it["x"] + it["w"] / 2 + clr + 1.0, w0 - b - 1.0
         else:
             a, c = w1 + b + 1.0, it["x"] - it["w"] / 2 - clr - 1.0
-        plain_rect(sk, (a + c) / 2, -it["y"], c - a, tw)
+        ticks.append(((a + c) / 2, -it["y"], c - a, tw))
+    sk = new_sketch(body, "TickSk", z=0.0)
+    for t in ticks:
+        plain_rect(sk, *t)
+    slots = body.newObject("PartDesign::Pocket", "TickSlots")
+    slots.Profile = sk
+    slots.Type = "ThroughAll"
+    # decorative sensor rings: grooves in the face
+    sk = new_sketch(body, "RingSk", z=0.0)
     for x, y in SENSORS:
         sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), 3.0), False)
         sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), 2.2), False)
-    ticks = body.newObject("PartDesign::Pocket", "TickGrooves")
-    ticks.Profile = sk
-    ticks.setExpression("Length", P("tick_dp"))
+    rings = body.newObject("PartDesign::Pocket", "RingGrooves")
+    rings.Profile = sk
+    rings.setExpression("Length", P("tick_dp"))
     # blind holes for the island's locating pins
     sk = new_sketch(body, "PinHoleSk", z=0.0)
     for x, y in ISLAND_PINS:
@@ -678,6 +688,15 @@ def make_front_panel(doc, sh, items):
     ph.setExpression("Length", P("pin_hole_l"))
     body.Tip = ph
     finish(body)
+    # the tick fill: white on the face, clear behind it (same plate print, other filaments)
+    for name, z, t in (("TickWhite", f"-{P('tick_white_t')}", P("tick_white_t")),
+                       ("TickClear", f"-{P('pan_t')}", f"{P('pan_t')} - {P('tick_white_t')}")):
+        fb = new_body(doc, part, name, f"LSK tick fill ({'white' if 'White' in name else 'clear'})")
+        sk = new_sketch(fb, name + "Sk", z)
+        for tk in ticks:
+            plain_rect(sk, *tk)
+        fb.Tip = pad(fb, name + "Pad", sk, t)
+        finish(fb)
 
     # the island: its own body, glued on the plate's face
     isl = new_body(doc, part, "PanelIsland", "Raised island (print face down, glue on the plate)")

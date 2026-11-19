@@ -600,7 +600,13 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
     `cap_lsk`, `cap_bd`); the legend layer stays 0.2 under the key top, the clear block
     below it, the stems are unchanged.
   * **45° bevel** 1.5 deep round the screen window, in the 2 mm plate.
-  * **LSK tick grooves** 0.8 × 0.5 from each LSK hole to the bevel; **decorative
+  * **LSK ticks, lit** (2026-11-19, the user): 1.0 × 17.5 slots through the plate from 1 mm
+    past each LSK hole to 1 mm short of the bevel, filled in the same print with white
+    on the face (0.32, two 0.16 layers: more cuts too much light) and clear behind
+    (bodies TickWhite, TickClear). The last 4.9 mm towards the screen lie over the
+    display module's PCB, 4 mm behind the plate: that end gets light only from the side
+    and along the clear, so expect it a little dimmer; the LSK LED is under the start.
+    Export: `export_panel.py` (MCDU_Panel.3mf, three filaments; MCDU_Island.stl). **Decorative
     light-sensor rings** at (17.2, 5.9) and (128.8, 5.9).
   * **Six front mounting screws (M3, Ø3.4 through the whole unit)** where the WinCtrl front
     view has its screws: (5.4, 3.6), (140.6, 3.6), (5.4, 107), (140.6, 107), (8.6, 200),
@@ -961,9 +967,10 @@ the whole plate; face down, the 2 mm island under the rectangular keys needed su
 the whole face, ruining it. Now:
 
 * **`FrontPanel/PanelPlate`**: the flat plate with the bosses, the front screw columns, the
-  bevel, the tick grooves and the sensor rings. **Prints face down, no support**: checked
-  on the solid, the only ceilings over air are the 0.8 tick and ring grooves and the
-  Ø2.35 pin holes, all short bridges.
+  bevel, the tick slots and the sensor rings. **Prints face down, no support**: checked
+  on the solid, the only ceilings over air are the 0.8 ring grooves and the Ø2.35 pin
+  holes, all short bridges (the tick slots are filled: TickWhite and TickClear print with
+  the plate).
 * **`FrontPanel/PanelIsland`**: the L-shaped island, 2 thick, with the 20 rectangular key
   holes. **Prints face down** too (same finish as the plate) and is **glued** on the
   plate's face (CA or a PLA glue, thin, away from the hole edges).
