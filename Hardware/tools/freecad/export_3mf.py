@@ -9,7 +9,14 @@ clear PLA slot 4.
   ... -c "SUBSET=['LSK1L','DIR','RADNAV','BRT','DIM','A','OVFY','8','PLUSMINUS']; exec(open(...).read())"
 
 With SUBSET the file is MCDU_Keys-test.3mf and carries three pieces of the front panel
-with the holes of those keys. Reads MCDU.FCStd only; never saves it.
+with the holes of those keys. COUPONS (layout boxes x0, y0, x1, y1) and NAME override the
+pieces and the file name; a SUBSET that names no key gives a panel-only file. The fit test
+of the two-part panel at 0.4 against keys at 0.2 (2026-11-19), two files, two prints:
+
+  ... -c "SUBSET=['SLEW_LEFT','SLEW_UP','SLEW_RIGHT','SLEW_DOWN','BLANK1','MENU','BRT','DIM']; COUPONS=[]; NAME='MCDU_Keys-fit'; exec(open(...).read())"
+  ... -c "SUBSET=['-']; COUPONS=[(10.0, 144.0, 49.0, 168.0), (97.0, 108.0, 129.0, 136.0), (3.0, 44.0, 34.0, 60.0)]; NAME='MCDU_Panel-fit'; exec(open(...).read())"
+
+Reads MCDU.FCStd only; never saves it.
 """
 import os
 import zipfile
@@ -25,7 +32,8 @@ PLATE = 250.0
 ORDER = ["lsk", "func", "brtdim", "letter", "number"]
 FILAMENT = {"black": 1, "white": 3, "clear": 4}
 SUBSET = globals().get("SUBSET")
-COUPONS = [(3.0, 43.0, 17.0, 63.0), (96.0, 110.0, 128.0, 135.0), (40.0, 164.0, 71.0, 194.0)]
+COUPONS = globals().get("COUPONS", [(3.0, 43.0, 17.0, 63.0), (96.0, 110.0, 128.0, 135.0), (40.0, 164.0, 71.0, 194.0)])
+NAME = globals().get("NAME")      # output file name without .3mf (default MCDU_Keys[-test])
 
 
 def local(obj):
@@ -134,7 +142,7 @@ rels = ('<?xml version="1.0" encoding="UTF-8"?>\n'
         'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>\n')
 
 os.makedirs(OUT, exist_ok=True)
-path = os.path.join(OUT, "MCDU_Keys%s.3mf" % ("-test" if SUBSET else ""))
+path = os.path.join(OUT, (NAME or "MCDU_Keys%s" % ("-test" if SUBSET else "")) + ".3mf")
 with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("[Content_Types].xml", content_types)
     z.writestr("_rels/.rels", rels)
