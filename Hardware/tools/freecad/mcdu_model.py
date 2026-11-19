@@ -25,7 +25,7 @@ import front_layout as L  # noqa: E402
 import keep_gui  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "..", "..", "3D Files", "MCDU.FCStd")
-OUT = os.path.normpath(OUT)
+OUT = os.environ.get("MCDU_FCSTD") or os.path.normpath(OUT)   # override: a trial copy
 V = App.Vector
 
 # ---------------------------------------------------------------- parameters
@@ -60,16 +60,16 @@ PARAMS = [
     ("stand_t", 5.0, "desk stand: side cheek thickness"),
     ("stand_flange_w", 15.0, "desk stand: flange under the unit's back, from the unit's side"),
     ("stand_flange_t", 4.0, "desk stand: flange thickness"),
-    ("stand_cheek_x", 10.0, "desk stand: cheek from the unit's side, clear of the M4 screw column"),
+    ("stand_cheek_x", 10.0, "desk stand: cheek from the unit's side, clear of the M3 screw column"),
     ("stand_foot_w", 15.0, "desk stand: foot on the desk, inwards from the cheek"),
     ("stand_foot_t", 3.0, "desk stand: foot thickness"),
     ("stand_web", 10.0, "desk stand: frame width round the cheek's lightening window"),
-    ("m4_csk_d", 8.4, "M4 countersunk head, in the flange's underside"),
+    ("m3_csk_d", 6.5, "M3 countersunk head (DIN 7991), in the flange's underside: as the Glareshield joint plates"),
     ("spacer_d", 5.0, "display spacer, board to module back, one under each module hole"),
     ("spacer_peg_d", 2.5, "peg into the module's 2.9 hole"),
     ("spacer_peg_h", 1.0, "peg height (module PCB 1.2)"),
-    ("spacer_pilot_d", 2.2, "pilot hole for the M2.5 self-tapping screw from the board's back"),
-    ("spacer_pilot_l", 6.0, "pilot hole depth"),
+    ("spacer_pilot_d", 2.2, "M2.5 machine screw from the board's back cuts its own thread (Glareshield hub bosses: prints about 2.05)"),
+    ("spacer_pilot_l", 8.0, "pilot hole depth: an M2.5 x 8 gets 6.4 of thread"),
     ("mod_pcb_w", L.MOD_W, "display module PCB (caliper 2026-11-18)"),
     ("mod_pcb_h", L.MOD_H, ""),
     ("mod_pcb_t", 1.2, "module PCB thickness (seller)"),
@@ -102,6 +102,8 @@ PARAMS = [
     ("bd_w", L.BRTDIM_SIZE[0], "BRT or DIM half key"),
     ("bd_h", L.BRTDIM_HALF_H, "BRT and DIM halves, 1.9 mm web between them"),
     ("boss_d", 6.0, "front panel boss for the main board screws (M2.5 insert)"),
+    ("m25_ins_d", 3.35, "M2.5 heat-set insert (3.5 x 3.0) hole: Glareshield, Ø3.35 prints about 3.2"),
+    ("m25_ins_l", 5.0, "M2.5 insert hole depth from the boss end (insert 3.0, the screw tip 0.6 short of the bottom)"),
     ("isl_margin", 1.5, "island edge beyond the key holes"),
     ("bevel", 1.5, "45 degree chamfer round the screen window, in the 2 mm plate"),
     ("tick_w", 0.8, "LSK tick groove width"),
@@ -123,10 +125,12 @@ PARAMS = [
     ("back_out", "=back_in - back_t", "tray outer back face Z: unit depth 28.5 as the WinCtrl"),
     ("tube_d", 6.0, "tray tubes that clamp the board to the panel bosses"),
     ("m25_clear", 2.8, "M2.5 screw clearance through the tray and the board"),
+    ("m25_cb_d", 5.0, "counterbore for the M2.5 pan / cylinder head (Ø4.5) in the tray back, in the tube"),
+    ("m25_cb_k", 1.8, "counterbore depth: the head flush with the back, clear of the desk stand flange"),
     ("mnt_boss_d", 10.0, "boss round each WinCtrl mounting hole, inside the tray"),
-    ("m4_ins_d", 5.6, "M4 heat-set insert hole, pressed in from inside the tray"),
-    ("m4_ins_l", 5.7, "M4 insert length"),
-    ("m4_clear", 4.3, "M4 screw clearance through the back"),
+    ("m3_ins_d", 4.2, "M3 heat-set insert (OD 4.6 x 5.7) hole, pressed in from inside the tray: Glareshield FCU bottom bosses, fitted as drawn"),
+    ("m3_ins_l", 5.7, "M3 insert hole depth: the insert's length, 0.3 of the back below it"),
+    ("m3_clear", 3.4, "M3 screw clearance through the back"),
     ("usb_open_w", 12.5, "top wall opening for the micro-USB plug (overmold 10.5 x 7.5), 1 mm round it"),
     ("usb_open_h", 9.5, "runs 0.55 into the back at the wall"),
     ("dc_open_d", 12.0, "top wall opening for the 12 V plug (body about 10)"),
@@ -609,6 +613,15 @@ def make_front_panel(doc, sh, items):
     for x, y in FRONT_SCREWS_LOW:
         sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_col_d") / 2), False)
     pad(body, "BossPad", sk, f"-({P('pcb_top')}) - {P('pan_t')}")
+    # M2.5 heat-set insert holes in the board bosses, from the boss end (pressed in
+    # before the board goes on, never from outside)
+    sk = new_sketch(body, "InsertSk", P("pcb_top"))
+    for x, y in BOSSES:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m25_ins_d") / 2), False)
+    ins = body.newObject("PartDesign::Pocket", "BoardInserts")
+    ins.Profile = sk
+    ins.Reversed = True                                   # up into the bosses
+    ins.setExpression("Length", P("m25_ins_l"))
     # window bevel in the plate, 45 degrees, narrowing towards the glass
     w0, wy0, w1, wy1 = L.WINDOW
     b = g("bevel")
@@ -810,7 +823,7 @@ def usb_z(sh):
 
 
 def make_case(doc, sh):
-    """Tray behind the panel: walls, back, tubes clamping the board, M4 mounting bosses,
+    """Tray behind the panel: walls, back, tubes clamping the board, M3 mounting bosses,
     openings in the top wall for the USB and the 12 V plugs."""
     g = sh.get
     part = new_part(doc, "Case", "Case tray (back)")
@@ -847,16 +860,23 @@ def make_case(doc, sh):
     f = body.newObject("PartDesign::Pocket", "ScrewHoles")
     f.Profile = sk
     f.Type = "ThroughAll"
+    sk = new_sketch(body, "ScrewCbSk", P("back_out"))
+    for x, y in BOSSES:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m25_cb_d") / 2), False)
+    f = body.newObject("PartDesign::Pocket", "ScrewCounterbores")
+    f.Profile = sk
+    f.Reversed = True                                     # up into the back and the tube
+    f.setExpression("Length", P("m25_cb_k"))
     z_boss = f"{P('pcb_top')} - {P('pcb_t')} - 0.5"
     sk = new_sketch(body, "InsertSk", z_boss)
     for x, y in L.HOLES:
-        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m4_ins_d") / 2), False)
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m3_ins_d") / 2), False)
     f = body.newObject("PartDesign::Pocket", "InsertHoles")
     f.Profile = sk
-    f.setExpression("Length", P("m4_ins_l"))
+    f.setExpression("Length", P("m3_ins_l"))
     sk = new_sketch(body, "MntHoleSk", z_boss)
     for x, y in L.HOLES:
-        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m4_clear") / 2), False)
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m3_clear") / 2), False)
     f = body.newObject("PartDesign::Pocket", "MountHoles")
     f.Profile = sk
     f.Type = "ThroughAll"
@@ -934,7 +954,7 @@ def polygon(sk, pts):
 
 def make_stand(doc, sh):
     """Two printed side brackets for the desk, like the WinCtrl's: the unit's back screwed
-    (M4, countersunk from below) on a flange that follows the back, a side cheek down to the
+    (M3, countersunk from below) on a flange that follows the back, a side cheek down to the
     desk and a foot on the desk. Everything is a Y-Z profile padded along X.
 
     Frame: the desk's up direction in unit axes is u = (0, sin a, cos a) (a = stand_angle:
@@ -986,23 +1006,23 @@ def make_stand(doc, sh):
         polygon(sk, [loc(0, z_desk(0)), loc(-L.H, z_desk(-L.H)), loc(-L.H, z_desk(-L.H, ft)), loc(0, z_desk(0, ft))])
         f = pad(body, f"FootPad{side}", sk, str(ct + fwid))
         f.Reversed = n < 0
-        # M4 holes at the unit's three holes on this side, countersunk from below
+        # M3 holes at the unit's three holes on this side, countersunk from below
         hx = [hx for hx, hy in L.HOLES if (hx < L.CX) == (side == "L")]
         sk = new_sketch(body, f"StandHoleSk{side}", f"{P('back_out')} + 1")
         for x, y in L.HOLES:
             if (x < L.CX) == (side == "L"):
-                sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m4_clear") / 2), False)
+                sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m3_clear") / 2), False)
         hp = body.newObject("PartDesign::Pocket", f"StandHoles{side}")
         hp.Profile = sk
         hp.setExpression("Length", f"{P('stand_flange_t')} + 1")
         sk = new_sketch(body, f"StandCskSk{side}", f"{P('back_out')} - {P('stand_flange_t')}")
         for x, y in L.HOLES:
             if (x < L.CX) == (side == "L"):
-                sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m4_csk_d") / 2), False)
+                sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m3_csk_d") / 2), False)
         csk = body.newObject("PartDesign::Pocket", f"StandCsk{side}")
         csk.Profile = sk
         csk.Reversed = True                              # into the flange, upwards
-        csk.Length = 2.2
+        csk.Length = 1.6                                 # 6.5 at the face, 3.3 at the top
         csk.TaperAngle = -45.0
         body.Tip = csk
         finish(body)

@@ -645,8 +645,9 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
   * Eight Ø6 tubes stand under the board at the panel bosses: one **M2.5 screw from the
     back** through tube and board into the panel boss's insert clamps tray, board and
     panel together.
-  * The six WinCtrl holes: Ø10 bosses inside the tray (0.5 under the board), **M4 heat-set
-    inserts pressed in from inside** (5.6 × 5.7), Ø4.3 clearance through the back: the
+  * The six WinCtrl holes: Ø10 bosses inside the tray (0.5 under the board), **M3 heat-set
+    inserts pressed in from inside** (OD 4.6 × 5.7, hole Ø4.2 × 5.7: M4 until 2026-11-19, the
+    user has no M4 inserts), Ø3.4 clearance through the back: the
     screw pulls the insert against the back, and no insert shows from outside.
   * Top wall openings: micro-USB 12.5 × 9.5 at the Pico (runs 0.55 into the back at the
     wall), Ø12 for the 12 V plug at the jack.
@@ -672,7 +673,7 @@ The square and round keys (13–74) copy the RMP V5 button, read (not saved) fro
   against the window. Now **4 printed spacers** (`Display/Spacer`, one body from Params,
   three links), Ø5, under the module's four holes, from the board up to the module's back:
   `sock_h + hdr_strip + mod_lift` = 11.1. Each is screwed to the board from the board's
-  back with an **M2.5 self-tapping screw** (Ø2.2 pilot, 6 deep, through the board's 2.7
+  back with a **plain M2.5 × 8 screw cutting its own thread** (Ø2.2 pilot, 8 deep, through the board's 2.7
   hole) and has a **Ø2.5 × 1.0 peg** in the module's 2.9 hole. They lift the module
   `mod_lift` = 0.3 off the socket, so **the glass rests on the panel's back face round the
   window** (the glass is about 5 larger than the window on each side); the header pins
@@ -690,8 +691,8 @@ brackets, `Stand/StandL` and `StandR` (mirror images, one body each, sizes in Pa
 `stand_cheek_x` 10, `stand_foot_w` 15 × `stand_foot_t` 3, `stand_web` 10):
 
 * a **flange** under the unit's back, the whole length, 15 wide from the side, with the
-  three **M4 holes** of that side, **countersunk from below** (Ø8.4, 90°): the screws go into
-  the tray's M4 inserts. Fit the brackets with the unit face down, then stand it up;
+  three **M3 holes** of that side, **countersunk from below** (Ø6.5, 90°, 1.6 deep; M4 until
+  2026-11-19): M3 × 10 DIN 7991 screws into the tray's M3 inserts. Fit the brackets with the unit face down, then stand it up;
 * a **cheek** 5 thick, 10 in from the unit's side (clear of the screw column), down to the
   desk, a trapezoid with a lightening window (10 web);
 * a **foot** on the desk, 20 wide (cheek + 15 inwards), 3 thick, the whole length.
@@ -934,3 +935,22 @@ python mcdu_circuit.py ../../MCDU_Main/MCDU_Main.kicad_sch ../../Libraries/MCDU.
 | Set `BOOT_TEST_PAGE 0` once the bench test is done; pick the `--power-ref` name | after the bench test |
 | One board (display + Pico + keys) or two (display/Pico board + key board)? | Stefano |
 | Case and bezel: after the module is measured | together |
+
+## Screws and inserts (2026-11-19, the user: no self-tapping screws, no M4)
+
+Hole sizes are the ones already printed and fitted on the Glareshield
+(`MF_A320_Glareshield_V2/docs/architecture.md`: *Bosses, inserts and hardware*, *Panel to
+case*, *Hub features on the FCU case*). Printed small holes come out about 0.15 under.
+
+| Screw | Where | Hole | Check (`mcdu_screws.py`) |
+|---|---|---|---|
+| 8 × M2.5 × 12 cylinder head | tray back → tube → board → panel boss | insert M2.5 Ø3.5 × 3 in a Ø3.35 × 5 hole at the boss end; head in a Ø5 × 1.8 counterbore in the back | 3 in the insert, tip 1.3 short of the hole's bottom |
+| 4 × M2.5 × 8 cylinder head | board back → display spacer | Ø2.2 × 8, the screw cuts its thread (6.4 of it), as the Glareshield hub | tip 1.6 short of the pilot's end; head between board and tray, clear |
+| 6 × M3 × 10 DIN 7991 | stand flange → tray back → mounting boss | insert M3 OD 4.6 × 5.7 in Ø4.2 × 5.7 from inside the tray | 3.7 in the insert, tip 2.0 under the boss top |
+
+* The **counterbores** are new: the first screw check found the two cylinder heads at
+  (8, 140) and (131, 140) inside the desk stand flanges (27 and 14 mm³). Flush now.
+* The panel bosses (Ø6) had no insert hole drawn until now.
+* Whole-unit check after the change: no overlap, closest pairs unchanged (header 0.31,
+  spacers 0.49 from the glass, jack 0.75 from the tray, keys 0.80).
+

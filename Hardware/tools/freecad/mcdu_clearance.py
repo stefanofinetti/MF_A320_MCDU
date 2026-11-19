@@ -15,7 +15,7 @@ import FreeCAD as App
 import Part
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILE = os.path.normpath(os.path.join(HERE, "..", "..", "..", "3D Files", "MCDU.FCStd"))
+FILE = os.environ.get("MCDU_FCSTD") or os.path.normpath(os.path.join(HERE, "..", "..", "..", "3D Files", "MCDU.FCStd"))
 NEAR = 3.0
 REPORT_BELOW = 1.0
 
