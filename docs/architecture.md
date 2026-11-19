@@ -841,9 +841,11 @@ TLC5927, green 1206 LEDs, PJ-102A jacks.
 ## Main board — schematic 0.3 (2026-11-19): nothing to buy but the board
 
 The user has in hand: 74HC595s, the tactiles (MJTP1230, MJTP1243), TLC5927s (plenty),
-MF-RHT050, 120 more warm white LEDs of another batch (good enough here), amber LEDs
-(**to check before ordering the board: 1206 or 0805**; if 0805, change the footprint of
-D101, D102, D104, D105), maybe 510R too. Changes from 0.2:
+MF-RHT050, 120 more warm white LEDs of another batch (good enough here), maybe 510R too.
+The four amber indicators (D101, D102, D104, D105: FM1, IND, FM2, FAIL) are the user's
+1206 LEDs marked "Yellow", which likely come out more orange than yellow (2026-11-19, his
+call: the unit is not meant to be 100 % realistic). Footprint already 1206; the TLC5927
+sets their current, so nothing on the board changes. Changes from 0.2:
 * **72 backlight LEDs in 24 strings** (was 75 / 25): none under the two blank keys (no
   legend) and no spare. String resistors **from the Glareshield stock: 9 × 620R, 9 × 649R,
   6 × 680R** (5.3 / 5.1 / 4.9 mA at 12 V, ±4 %, the PWM sets the brightness). With 510R
