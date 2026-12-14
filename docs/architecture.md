@@ -164,6 +164,26 @@ official documentation for it.
 * **Indicators that exist** (`system.indicators.I_CDU1_…`): FAIL, FM, FM1, FM2, IND,
   RDY, MCDU_MENU.
 
+### HubHop presets (checked 2026-12-14, MobiFlight's local copy of 2026-12-09)
+
+The user asked whether the Fenix variables are on HubHop. They are, as LVars (the
+GraphQL `system.switches.` / `system.indicators.` names are the same):
+
+* **Keys:** `L:S_CDU1_KEY_<KEY>`, 1 press / 0 release, for every key. The names that
+  were missing above: `OVFLY` (overfly), `MINUS` (the +/− key), `CLEAR`, `SPACE`,
+  `ATC_COM`, `FUEL_PRED`, `RAD_NAV`, `SEC_FPLN`, `AIRPORT`, `ARROW_LEFT` / `RIGHT`
+  (the slew keys; `ARROW_UP` / `DOWN` as before).
+* **BRT / DIM:** `L:S_CDU1_BRIGHTNESS_UP` / `L:S_CDU1_BRIGHTNESS_DOWN`, 1 / 0. This is
+  why `S_CDU1_KEY_BRT` / `DIM` never answered: the panel brightness can follow the
+  Fenix after all, if a brightness value moves when these are pressed (to check).
+* **Indicators:** `L:I_CDU1_FAIL`, `FM`, `FM1`, `FM2`, `IND`, `RDY`, `MCDU_MENU` (and
+  `DASH`, not on this panel).
+* **Key backlight:** `L:N_PED_LIGHTING_PEDESTAL` (HubHop shows it × 50), the knob
+  `L:A_PED_LIGHTING_PEDESTAL` 0..1.
+* **The screen text is not there**: LVars are numbers. HubHop's only MCDU outputs are
+  V1, V2, VR and FLEX. The display stays on the GraphQL bridge, and with it the keys
+  and lights, since one Pico on one USB port cannot also be a MobiFlight board.
+
 ## Serial protocol (2026-11-17)
 
 Defined in `Software/firmware/src/protocol.h`, the reference for both sides.
