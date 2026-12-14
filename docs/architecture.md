@@ -227,6 +227,13 @@ Keys write 1 on press, 0 on release (HubHop presets).
 MobiFlight presets (LVars). Test a GraphQL write with `fenix_probe.py` before writing
 the key code.
 
+**Fallback if the GraphQL write fails (the user, 2026-12-14): SimConnect, never FSUIPC**
+("an old program; this device runs on MSFS 2024"). The bridge writes `L:S_CDU1_KEY_…`
+through SimConnect: an `L:` data definition set directly, or calculator code
+(`1 (>L:S_CDU1_KEY_MENU)`) through the MobiFlight WASM module's client data area, which is
+also SimConnect. Only the bridge changes: the board and the Pico firmware stay as they are
+(key events over USB either way).
+
 ## Serial protocol (2026-11-17)
 
 Defined in `Software/firmware/src/protocol.h`, the reference for both sides.
