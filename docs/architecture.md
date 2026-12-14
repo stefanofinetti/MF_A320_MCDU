@@ -1045,7 +1045,7 @@ case*, *Hub features on the FCU case*). Printed small holes come out about 0.15 
 | Screw | Where | Hole | Check (`mcdu_screws.py`) |
 |---|---|---|---|
 | 8 × M2.5 × 12 cylinder head | tray back → tube → board → panel boss | insert M2.5 Ø3.5 × 3 in a Ø3.35 × 5 hole at the boss end; head in a Ø5 × 1.8 counterbore in the back | 3 in the insert, tip 1.3 short of the hole's bottom |
-| 4 × M2.5 × 8 cylinder head | board back → display spacer | Ø2.2 × 8, the screw cuts its thread (6.4 of it), as the Glareshield hub | tip 1.6 short of the pilot's end; head between board and tray, clear |
+| 4 × M2.5 × 8 cylinder head (**built with M2 × 5**, 2026-12-14: the Ø2.2 pilot printed about 1.8, too tight for an M2.5; an M2 × 5 gets 3.4 of thread) | board back → display spacer | Ø2.2 × 8, the screw cuts its thread (6.4 of it), as the Glareshield hub | tip 1.6 short of the pilot's end; head between board and tray, clear |
 | 6 × M3 × 10 DIN 7991 | stand flange → tray back → mounting boss | insert M3 OD 4.6 × 5.7 in Ø4.2 × 5.7 from inside the tray | 3.7 in the insert, tip 2.0 under the boss top |
 
 * The **counterbores** are new: the first screw check found the two cylinder heads at
