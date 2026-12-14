@@ -184,6 +184,49 @@ GraphQL `system.switches.` / `system.indicators.` names are the same):
   V1, V2, VR and FLEX. The display stays on the GraphQL bridge, and with it the keys
   and lights, since one Pico on one USB port cannot also be a MobiFlight board.
 
+### Complete variable list for the firmware and bridge (2026-12-14)
+
+From HubHop (above) and the live Fenix reads. LVar name `L:X` = GraphQL
+`system.switches.X` for `S_`, `system.indicators.X` for `I_`, `system.analog.X` for `A_`
+(as read on 2026-11-18); the GraphQL namespace of the `N_` value is not known yet.
+CAPT side; the F/O side is the same with `CDU2`. **72 keys = 72 variables**: every key
+with a legend has one.
+
+| Key (schematic) | Fenix variable |
+|---|---|
+| LSK1L, LSK2L, LSK3L, LSK4L, LSK5L, LSK6L, LSK1R, LSK2R, LSK3R, LSK4R, LSK5R, LSK6R, DIR, PROG, PERF, INIT, DATA, FPLN, MENU, AIRPORT, DOT, SLASH | `S_CDU1_KEY_<same name>` |
+| 0–9, A–Z | `S_CDU1_KEY_0` … `S_CDU1_KEY_9`, `S_CDU1_KEY_A` … `S_CDU1_KEY_Z` |
+| RADNAV | `S_CDU1_KEY_RAD_NAV` |
+| FUELPRED | `S_CDU1_KEY_FUEL_PRED` |
+| SECFPLN | `S_CDU1_KEY_SEC_FPLN` |
+| ATCCOMM | `S_CDU1_KEY_ATC_COM` |
+| SLEW_LEFT | `S_CDU1_KEY_ARROW_LEFT` |
+| SLEW_UP | `S_CDU1_KEY_ARROW_UP` |
+| SLEW_RIGHT | `S_CDU1_KEY_ARROW_RIGHT` |
+| SLEW_DOWN | `S_CDU1_KEY_ARROW_DOWN` |
+| PLUSMINUS | `S_CDU1_KEY_MINUS` |
+| SP | `S_CDU1_KEY_SPACE` |
+| OVFY | `S_CDU1_KEY_OVFLY` |
+| CLR | `S_CDU1_KEY_CLEAR` |
+| BRT | `S_CDU1_BRIGHTNESS_UP` |
+| DIM | `S_CDU1_BRIGHTNESS_DOWN` |
+| BLANK1, BLANK2 | none (blank keys) |
+
+Keys write 1 on press, 0 on release (HubHop presets).
+
+| Function | Variable | Direction | Status |
+|---|---|---|---|
+| Screen | `aircraft.mcdu1.display` (XML) | read | works (bridge, live) |
+| FM1, IND, RDY, FM2, FAIL, FM, MCDU MENU lights | `I_CDU1_FM1`, `I_CDU1_IND`, `I_CDU1_RDY`, `I_CDU1_FM2`, `I_CDU1_FAIL`, `I_CDU1_FM`, `I_CDU1_MCDU_MENU` | read | names exist (live, HubHop) |
+| Key backlight | `N_PED_LIGHTING_PEDESTAL` (lamp level; HubHop shows it x 50) or the knob `A_PED_LIGHTING_PEDESTAL` 0..1 | read | range to measure |
+| Display brightness | not found: `A_CDU1_BRIGHTNESS` stayed 255. Watch it again while writing `S_CDU1_BRIGHTNESS_UP/DOWN` | read | open |
+| Aircraft powered | blank screen = off (works); or `S_OH_ELEC_BAT1` / `BAT2` / `S_OH_ELEC_EXT_PWR` | read | works |
+
+**Untested:** writing a key through GraphQL. MobiFlight's own WinWing script
+(`Scripts/Winwing/fenix_winwing_cdu.py`) only reads the screen; its keys go through
+MobiFlight presets (LVars). Test a GraphQL write with `fenix_probe.py` before writing
+the key code.
+
 ## Serial protocol (2026-11-17)
 
 Defined in `Software/firmware/src/protocol.h`, the reference for both sides.
