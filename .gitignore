@@ -48,3 +48,6 @@ Hardware/MCDU_Main/MCDU_Main.step
 Hardware/MCDU_Main/*-backups/
 Hardware/front_legends_zoom.png
 Hardware/stand_side.png
+
+# Fenix key test output
+Software/tools/fenix_key_test.log

@@ -234,6 +234,14 @@ through SimConnect: an `L:` data definition set directly, or calculator code
 also SimConnect. Only the bridge changes: the board and the Pico firmware stay as they are
 (key events over USB either way).
 
+**The test (written 2026-12-14, not run yet):** `Software/tools/fenix_key_test.py`, checklist
+`docs/key_test.html`. Subscribes to the screen and the key and brightness names, tries
+the candidate mutations with value 0 on `S_CDU1_KEY_MENU` (harmless), keeps the first one
+answered without errors, presses MENU (1, 150 ms, 0) and checks the page changes, holds 1
+for 3 s to see whether the Fenix releases it itself, then presses BRIGHTNESS_DOWN x3 and
+UP x3 and lists the brightness names that move. Log in `tools/fenix_key_test.log`
+(ignored by git).
+
 ## Serial protocol (2026-11-17)
 
 Defined in `Software/firmware/src/protocol.h`, the reference for both sides.
