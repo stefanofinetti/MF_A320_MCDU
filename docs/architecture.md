@@ -1077,3 +1077,41 @@ the whole face, ruining it. Now:
 * The keys sit 0.30 from the plate's hole walls (`hole_clr`) and 0.40 from the island's (`isl_clr`), 2026-11-19, the user: holes print about 0.15 small (Glareshield), the keys about 0.05 big, so about 0.1 per side is left in the plate; the island's extra 0.1 takes the gluing offset (pins Ø2 in Ø2.35). Webs: 1.3 between function rows in the plate, 1.1 in the island; 1.2 and 1.0 between the arrows.
 * Print coupons (`export_print.py`, `export_3mf.py`): plate and island pieces, both face down.
 
+## Round keys: anti-rotation tab and glued frame (2026-12-14)
+
+The printed round number keys turned in their holes: nothing kept the legend upright. The
+flange is only 0.2 wider than the panel hole, too little for a notch, so (the user chose
+a glued part over reprinting the panel):
+
+* **Tab** on the number key master (casing lip and clear flange, 1.0 thick): `tab_w` 2.0,
+  `tab_l` 1.5 beyond the flange, `tab_ang` 225 (down-left in the front view, where the
+  gap between keys is 8.7 against 3.1 along the rows). 1.5, not 2: the FM light tube
+  is close to the frame's left edge.
+* **NumFrame** (body in FrontPanel, `make_num_frame`): `nf_t` 2.5 under the panel back,
+  holes round the flanges (`nf_clr` 0.3 + `nf_hole_add` 0.45 for the printed shrink),
+  slots `nf_slot_clr` 0.2 each side and `nf_slot_end` 0.3 past the tip. Left edge
+  `nf_gap` 0.3 off the FM tube; the bottom-right corner cut `nf_boss_gap` 0.6 off the
+  board boss at (55.5, 222.5). Exported by `export_panel.py` as `MCDU_NumFrame.stl`.
+
+## Firmware 0.2: keys, indicators, key backlight, update mode (2026-12-21)
+
+`Software/firmware/src/keys.cpp`, pins in `config.h`, protocol in `protocol.h`.
+
+* **Chain:** 32 bits per update on SPI1 (GP10 SCK, GP11 TX, 4 MHz, MSB first), latch
+  pulse on GP12. Bits 0–7 U2 QA–QH = columns 0–7, bits 8–15 U3 (columns 8, 9 on QA, QB),
+  bits 16–31 U4 OUT0–OUT15 = indicators FM1, IND, RDY, FM2, FAIL, FM, MENU on OUT0–OUT6.
+* **Scan:** one column high at a time, 30 µs settle, rows read at once on GP13–GP20
+  (internal pull-downs), whole matrix every 2 ms, a change counts after 3 equal scans.
+  Pico → PC: `KEY <name> DOWN|UP r<row> c<col> n<manual number>`; the bench test page
+  shows the last key.
+* **PWM** 20 kHz for the display backlight, the key backlight (GP21) and the indicator
+  dimming (TLC5927 /OE on GP22, inverted). Indicators and key backlight off at boot.
+* **New frames:** `I` indicator mask, `D` indicator brightness, `K` key backlight.
+  **Text commands** for the bench (any terminal): `HELP`, `KEYS`, `IND <name|ALL> <0|1>`,
+  `INDLVL`, `KBL`, `COL <n|OFF>` (one column held high for the meter), `BOOT`.
+* **Update without opening the unit** (the user, 2026-12-21: the back cover has many
+  screws): `pio run -t upload` reboots the running firmware into the USB boot loader by
+  the 1200 baud touch; as a fallback, CLR held while the USB goes in (checked first in
+  `setup()`, before the display) shows UPDATE MODE and reboots into the RPI-RP2 drive.
+  Only a firmware that hangs before that check would need the BOOTSEL button.
+

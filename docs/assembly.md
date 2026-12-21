@@ -124,6 +124,38 @@ printing all 74. Checklist for the bench: `docs/print_test.html` (local).
 - [ ] Protrusion with the flange on the piece's back: letters and numbers 1.8, LSK 1.5,
   function keys 1.0 above the island.
 
+## 4. Round keys: anti-rotation frame (2026-12-14)
+
+The round number keys turned in their holes (the user). Each now has a tab on its lip and
+flange, 2 wide, 1.5 beyond the flange, pointing down-left in the front view (into the
+diagonal gap between keys); a frame glued on the back of the panel already printed holds
+the tabs in slots (0.2 per side, about ±2 degrees of play). The tab stays in its slot
+when the key is pressed (frame 2.5 thick, key travel about 0.3).
+
+- [ ] Reprint the twelve round keys: `STL Files/MCDU_Keys-round.3mf` (as the key test:
+  face up, stem on the bed, tree supports, 0.2 nozzle, 0.12 layers at the top).
+- [ ] Print `STL Files/MCDU_NumFrame.stl` (41.4 x 55.2 x 2.5, flat, one colour).
+- [ ] Panel face down on the bench, the twelve keys in their holes from behind, the frame
+  over them with each tab in its slot. Glue the frame along its outer edge only, little
+  glue, away from the holes, so no key gets stuck. Check every key still moves freely.
+- Clearances (model, 2026-12-14): frame to the FM light tube 0.30, to the board boss at
+  (55.5, 222.5) 0.60, to the SLEW key flanges 0.95, to the front screw column 1.30, to the
+  case 4.77; tabbed key to the nearest board part 1.30.
+
+## 5. Keyboard bench test, firmware 0.2 (2026-12-21)
+
+U2 and U3 soldered. Checklist: `docs/keys_bench_test.html` (local).
+**Passed 2026-12-21 (the user): every step, all 74 keys, the 7 lights, the key
+backlight and the CLR update mode.**
+
+- [x] First flash with BOOTSEL (firmware.uf2 on RPI-RP2); later ones closed, with
+  `pio run -t upload` or CLR held at power-up.
+- [x] `pio device monitor --echo --eol LF`: `HELP` answers.
+- [x] Every key prints its own name once per press (74).
+- [x] `IND ALL 1`, then each light on its own; `INDLVL` dims them.
+- [x] 12 V in, `KBL 255` / `64` / `0`: every key with a legend lights.
+- [x] CLR at power-up shows UPDATE MODE and the RPI-RP2 drive.
+
 ## Open points
 
 - Keyboard: key count, matrix, board.

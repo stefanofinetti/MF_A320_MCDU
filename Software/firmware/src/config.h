@@ -11,6 +11,26 @@
 #define PIN_TFT_BL 8    // display BL / LED (PWM). Through a transistor if the module
                         // does not already switch the backlight itself.
 
+// ---- Main board (schematic 0.2): shift-register chain, key rows, PWM outputs.
+#define PIN_SR_CLK 10    // SPI1 SCK  -> U2, U3 SRCLK and U4 CLK
+#define PIN_SR_DATA 11   // SPI1 TX   -> U2 SER
+#define PIN_SR_LATCH 12  // U2, U3 RCLK and U4 LE
+#define PIN_ROW0 13      // ROW0..ROW7 on GP13..GP20, internal pull-downs
+#define PIN_KEY_BL 21    // key backlight MOSFET Q1 (R4 100k holds it off at boot)
+#define PIN_IND_OE 22    // TLC5927 /OE (R2 10k pull-up keeps the indicators dark at boot)
+
+#define CHAIN_SPI_HZ 4000000   // 74HC595 / TLC5927 at 3.3 V, board traces
+#define SCAN_SETTLE_US 30      // column high to row read (50k pull-downs discharge the row)
+#define SCAN_PERIOD_US 2000    // one whole matrix scan every 2 ms
+#define DEBOUNCE_SCANS 3       // a change must hold 3 scans (6 ms) to count
+
+#define INDICATOR_LEVEL_DEFAULT 255  // indicator brightness, 0..255 (PWM on /OE)
+#define PWM_HZ 20000                  // display backlight, key backlight, indicator /OE
+
+// Update mode: CLR held while the USB cable goes in reboots the Pico into its USB boot
+// loader (RPI-RP2 drive), as the BOOTSEL button would, so the unit is never opened.
+#define UPDATE_HOLD_MS 300   // CLR must read held for this long at start-up
+
 // ---- SPI clock. The RP2040 reaches clk_peri/2 = 62.5 MHz; 40 MHz is the safe start with
 // 15 cm flying leads. Raise it once the panel is on a short connector.
 #define TFT_SPI_HZ 40000000

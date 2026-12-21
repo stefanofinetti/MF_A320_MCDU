@@ -5,6 +5,7 @@
 
 #include "config.h"
 #include "font_data.h"
+#include "keys.h"
 #include "protocol.h"
 #include "st7796.h"
 
@@ -205,15 +206,94 @@ static void handleFrame() {
     case 'P':
       Serial.println(gridReceived ? "PONG" : "MCDU READY " FIRMWARE_VERSION);
       break;
+    case 'I':
+      if (rxLen == 1) keys::setIndicators(rxBuf[0]);
+      break;
+    case 'D':
+      if (rxLen == 1) keys::setIndicatorLevel(rxBuf[0]);
+      break;
+    case 'K':
+      if (rxLen == 1) keys::setKeyBacklight(rxBuf[0]);
+      break;
     default:
       Serial.println("ERR unknown frame type");
+  }
+}
+
+// ---- Text commands for the bench (any serial terminal), outside binary frames:
+//   HELP | KEYS | IND <name|ALL> <0|1> | INDLVL <0..255> | KBL <0..255> | COL <n|OFF> | BOOT
+static char line[48];
+static int lineLen = 0;
+
+static void textCommand(char *cmd) {
+  char *a = strtok(cmd, " ");
+  if (!a) return;
+  char *b = strtok(nullptr, " ");
+  char *c = strtok(nullptr, " ");
+  if (!strcasecmp(a, "HELP")) {
+    Serial.println("CMDS: KEYS | IND <FM1|IND|RDY|FM2|FAIL|FM|MENU|ALL> <0|1> | "
+                   "INDLVL <0..255> | KBL <0..255> | COL <0..9|OFF> | BOOT");
+  } else if (!strcasecmp(a, "KEYS")) {
+    keys::printPressed();
+  } else if (!strcasecmp(a, "IND") && b && c) {
+    const bool on = atoi(c) != 0;
+    uint8_t mask = keys::indicators();
+    if (!strcasecmp(b, "ALL")) {
+      mask = on ? 0x7F : 0;
+    } else {
+      const int i = keys::indicatorIndex(b);
+      if (i < 0) {
+        Serial.println("ERR unknown indicator");
+        return;
+      }
+      mask = on ? (mask | (1 << i)) : (mask & ~(1 << i));
+    }
+    keys::setIndicators(mask);
+    Serial.printf("OK IND 0x%02X\n", mask);
+  } else if (!strcasecmp(a, "INDLVL") && b) {
+    keys::setIndicatorLevel((uint8_t)constrain(atoi(b), 0, 255));
+    Serial.println("OK");
+  } else if (!strcasecmp(a, "KBL") && b) {
+    keys::setKeyBacklight((uint8_t)constrain(atoi(b), 0, 255));
+    Serial.println("OK");
+  } else if (!strcasecmp(a, "COL") && b) {
+    if (!strcasecmp(b, "OFF")) {
+      keys::holdColumn(-1);
+      Serial.println("OK scan running");
+    } else {
+      keys::holdColumn(atoi(b));
+      Serial.printf("OK column %d held high, scan stopped (COL OFF resumes)\n", atoi(b));
+    }
+  } else if (!strcasecmp(a, "BOOT")) {
+    Serial.println("OK BOOTLOADER");
+    Serial.flush();
+    delay(100);
+    rp2040.rebootToBootloader();
+  } else {
+    Serial.println("ERR unknown command (HELP)");
+  }
+}
+
+static void textByte(uint8_t b) {
+  if (b == '\r' || b == '\n') {
+    if (lineLen) {
+      line[lineLen] = 0;
+      textCommand(line);
+      lineLen = 0;
+    }
+  } else if (b >= 0x20 && b < 0x7F && lineLen < (int)sizeof(line) - 1) {
+    line[lineLen++] = (char)b;
   }
 }
 
 static void rxByte(uint8_t b) {
   switch (rxState) {
     case Rx::Sync1:
-      if (b == FRAME_SYNC1) rxState = Rx::Sync2;
+      if (b == FRAME_SYNC1) {
+        rxState = Rx::Sync2;
+      } else {
+        textByte(b);
+      }
       break;
     case Rx::Sync2:
       rxState = (b == FRAME_SYNC2) ? Rx::Type : (b == FRAME_SYNC1 ? Rx::Sync2 : Rx::Sync1);
@@ -255,7 +335,40 @@ static void rxByte(uint8_t b) {
   }
 }
 
+// Update mode: CLR held at power-up reboots into the USB boot loader. Checked before
+// anything else, so a firmware that hangs later still lets the unit be reflashed closed.
+static void checkUpdateMode() {
+  for (uint32_t t0 = millis(); millis() - t0 < UPDATE_HOLD_MS; delay(10)) {
+    if (!keys::heldNow(keys::KEY_CLR)) return;
+  }
+  st7796::begin(madctl, invert);
+  buildShades();
+  for (int i = 0; i < MCDU_CELLS; i++) {
+    wanted[i * 2] = ' ';
+    wanted[i * 2 + 1] = COL_WHITE;
+  }
+  putText(6, 6, "UPDATE MODE", COL_AMBER);
+  putText(8, 1, "COPY firmware.uf2 TO", COL_WHITE | ATTR_SMALL);
+  putText(9, 1, "THE RPI-RP2 DRIVE", COL_WHITE | ATTR_SMALL);
+  redrawChanged(true);
+  st7796::backlight(BACKLIGHT_DEFAULT);
+  delay(1500);
+  rp2040.rebootToBootloader();
+}
+
+// Bench: the test page shows the last key pressed (until the bridge sends a grid).
+static void showKey(int k) {
+  if (gridReceived || !lit) return;
+  char text[MCDU_COLS + 1];
+  snprintf(text, sizeof(text), "KEY %-20s", keys::kKeyNames[k]);
+  putText(10, 0, text, COL_GREEN);
+  redrawChanged(false);
+}
+
 void setup() {
+  analogWriteFreq(PWM_HZ);
+  keys::begin();
+  checkUpdateMode();
   Serial.begin(115200);  // USB CDC: the baud rate is ignored
   buildShades();
   st7796::begin(madctl, invert);
@@ -273,5 +386,7 @@ void setup() {
 void loop() {
   int n = Serial.available();
   while (n-- > 0) rxByte((uint8_t)Serial.read());
+  const int k = keys::poll();
+  if (k >= 0) showKey(k);
   if (linkSeen && lit && millis() - lastFrameMs > LINK_TIMEOUT_MS) goDark();
 }
