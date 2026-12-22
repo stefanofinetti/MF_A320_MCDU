@@ -47,6 +47,9 @@ differ, and the summary at the top is kept current.
      the Fenix's MCDU brightness value, so the sim and the hardware always agree.
      The variable is not known yet: look for it in the GraphQL schema. If the Fenix
      does not expose it, the Pico handles BRT / DIM locally.
+     **2026-12-22: the Fenix accepts BRT / DIM but exposes no brightness value, so the
+     Pico steps the panel itself and the bridge also presses the keys in the Fenix**
+     (the user's choice; see *Firmware 0.3 and bridge keys*).
 
 3. **The MCDU is on only when the aircraft is powered** (batteries and/or external
    power). Cold & dark, the display stays dark even when the unit is plugged in
@@ -219,7 +222,7 @@ Keys write 1 on press, 0 on release (HubHop presets).
 | Screen | `aircraft.mcdu1.display` (XML) | read | works (bridge, live) |
 | FM1, IND, RDY, FM2, FAIL, FM, MCDU MENU lights | `I_CDU1_FM1`, `I_CDU1_IND`, `I_CDU1_RDY`, `I_CDU1_FM2`, `I_CDU1_FAIL`, `I_CDU1_FM`, `I_CDU1_MCDU_MENU` | read | names exist (live, HubHop) |
 | Key backlight | `N_PED_LIGHTING_PEDESTAL` (lamp level; HubHop shows it x 50) or the knob `A_PED_LIGHTING_PEDESTAL` 0..1 | read | range to measure |
-| Display brightness | not found: `A_CDU1_BRIGHTNESS` stayed 255. Watch it again while writing `S_CDU1_BRIGHTNESS_UP/DOWN` | read | open |
+| Display brightness | none: `A_CDU1_BRIGHTNESS` stayed 255 while the written BRT / DIM dimmed the sim's MCDU (2026-12-22). The Pico handles it | — | local (firmware 0.3) |
 | Aircraft powered | blank screen = off (works); or `S_OH_ELEC_BAT1` / `BAT2` / `S_OH_ELEC_EXT_PWR` | read | works |
 
 **Untested:** writing a key through GraphQL. MobiFlight's own WinWing script
@@ -1115,3 +1118,57 @@ a glued part over reprinting the panel):
   `setup()`, before the display) shows UPDATE MODE and reboots into the RPI-RP2 drive.
   Only a firmware that hangs before that check would need the BOOTSEL button.
 
+
+## GraphQL key test (2026-12-22)
+
+`tools/fenix_key_test.py`, run by the user with the Fenix powered:
+
+* **The write that works:** `mutation ($n: String!, $v: Int!) { dataRef { writeInt(name: $n,
+  value: $v) } }` over HTTP POST to `http://127.0.0.1:8083/graphql`, answered
+  `{"data": {"dataRef": {"writeInt": true}}}`. The first candidate tried; no SimConnect
+  fallback needed.
+* **MENU pressed (1, 150 ms, 0): the page went from INIT to MCDU MENU in 0.4 s.** The
+  subscription never showed `S_CDU1_KEY_MENU` change: the switch value is not echoed, the
+  page is the proof.
+* **Release:** 1 written alone stays; the Fenix does not put it back to 0. The bridge must
+  always write the 0.
+* **BRT / DIM:** `S_CDU1_BRIGHTNESS_DOWN` × 3 then `UP` × 3 dimmed the sim's MCDU and brought
+  it back (seen by the user), but **no brightness name moved**: `A_CDU1_BRIGHTNESS` stayed
+  255, the other guesses do not exist. The panel cannot follow the Fenix's level.
+* The screen, power-off, USB and F/O checks of the same session (`docs/fenix_test.html`) were
+  ticked by the user; the detailed answers were not sent.
+
+## Firmware 0.3 and bridge keys (2026-12-22)
+
+**Display brightness is local** (the user chose it over a further search for the Fenix
+value, which may get a dedicated test later):
+
+* The unit's **BRT / DIM keys step the panel backlight in the Pico**: `BRT_LEVELS` in
+  `config.h` (6, 10, 16, 24, 36, 52, 74, 104, 146, 200, 255), one step per press, held one
+  more step every 150 ms after 400 ms. DIM stops at 6: the panel never goes off from it.
+  The start level is `BACKLIGHT_DEFAULT` 200; a bridge `L` frame (`--backlight`) overrides.
+  Each change prints `BRT <level>`.
+* The same keys also go to the Fenix as `S_CDUn_BRIGHTNESS_UP` / `DOWN`, so the sim's MCDU
+  dims with the unit. The two can drift apart if the brightness is changed in the sim
+  itself; the unit's own panel is what counts.
+* The level is not saved: every power-up starts at 200.
+
+**Keys to the Fenix (bridge):**
+
+* The bridge reads the Pico's `KEY <name> DOWN|UP` lines and writes 1 / 0 to the switch named
+  in *Complete variable list* (`fenix_key()`, `FENIX_KEY_RENAME` in `mcdu_bridge.py`;
+  `BLANK1` / `BLANK2` send nothing). One writer thread keeps the order. A refused write is
+  logged as `key … refused by the Fenix` with the answer.
+* Every key still down is released (0) when the Pico is lost or the bridge stops (Ctrl+C),
+  since the Fenix keeps a 1.
+* `--no-keys`: screen and lights only. `--side 2` sends to `S_CDU2_…`.
+* Only `MENU` is proven on the Fenix; the other 71 names come from HubHop and the
+  2026-11-18 reads, to check key by key in the sim.
+
+**Lights:** the bridge adds `system.indicators.I_CDUn_FM1`, `IND`, `RDY`, `FM2`, `FAIL`, `FM`,
+`MCDU_MENU` to the screen subscription and sends the `I` mask (any non-zero = lit); all off
+when the Fenix is not reachable. Indicator brightness (`D`) and the key backlight (`K`) are
+not driven yet: the pedestal lighting range is still to measure.
+
+Built 2026-12-22 (RAM 5.6 %, flash 4.4 %); the bridge tested on the PC against a fake GraphQL
+server (all 74 names, order, release on stop, refused writes logged). Not yet run in the sim.

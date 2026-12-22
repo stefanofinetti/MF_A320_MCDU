@@ -24,6 +24,8 @@
 //   "ERR <text>"             bad frame (checksum, length, unknown type)
 //   "KEY <name> DOWN|UP r<row> c<col> n<number>"   debounced key change; names as
 //                            keys.cpp (WinCtrl manual order, Fenix-style: MENU, LSK1L...)
+//   "BRT <level>"            the unit's BRT / DIM keys changed the panel backlight (0..255);
+//                            a later 'L' frame overrides it
 //
 // Text commands (bench, any terminal), bytes outside frames, one per line:
 //   HELP, KEYS, IND <name|ALL> <0|1>, INDLVL <0..255>, KBL <0..255>, COL <0..9|OFF> (hold
@@ -59,4 +61,4 @@ enum McduColour : uint8_t {
 #define ATTR_SMALL 0x08
 #define ATTR_INVERSE 0x10
 
-#define FIRMWARE_VERSION "0.2"
+#define FIRMWARE_VERSION "0.3"

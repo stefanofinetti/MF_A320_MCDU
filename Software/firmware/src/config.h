@@ -52,6 +52,15 @@
 // Backlight of the test page, 0..255. In service the bridge sets the level.
 #define BACKLIGHT_DEFAULT 200
 
+// Display brightness steps for the unit's own BRT / DIM keys (2026-12-22: the Fenix accepts
+// BRT / DIM but exposes no brightness value to follow, so the Pico dims the panel itself and
+// the bridge also sends the keys to the Fenix). One step per press; held, one more step
+// every BRT_REPEAT_MS after BRT_REPEAT_DELAY_MS. The lowest step stays readable: DIM never
+// turns the panel off.
+#define BRT_LEVELS {6, 10, 16, 24, 36, 52, 74, 104, 146, 200, 255}
+#define BRT_REPEAT_DELAY_MS 400
+#define BRT_REPEAT_MS 150
+
 // ---- Link timeout: no frame from the bridge for this long (ms) and the panel goes dark
 // (bridge closed, PC asleep). The bridge pings every 5 s.
 #define LINK_TIMEOUT_MS 15000

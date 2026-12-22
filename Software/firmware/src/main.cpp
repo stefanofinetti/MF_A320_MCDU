@@ -365,6 +365,52 @@ static void showKey(int k) {
   redrawChanged(false);
 }
 
+// ---- Display brightness from the unit's own BRT / DIM keys (config.h, BRT_LEVELS). The
+// keys also go to the bridge as KEY lines, which presses them in the Fenix too.
+static const uint8_t kBrtLevels[] = BRT_LEVELS;
+static constexpr int kBrtSteps = sizeof(kBrtLevels) / sizeof(kBrtLevels[0]);
+
+static void brightnessStep(bool up) {
+  uint8_t next = level;
+  if (up) {
+    for (int i = 0; i < kBrtSteps; i++) {
+      if (kBrtLevels[i] > level) {
+        next = kBrtLevels[i];
+        break;
+      }
+    }
+  } else {
+    for (int i = kBrtSteps - 1; i >= 0; i--) {
+      if (kBrtLevels[i] < level) {
+        next = kBrtLevels[i];
+        break;
+      }
+    }
+  }
+  if (next == level) return;  // already at the top or bottom step
+  level = next;
+  if (lit) st7796::backlight(level);
+  Serial.printf("BRT %d\n", level);
+}
+
+// pressed: the key that went down in this loop, or -1. Held keys repeat.
+static void brightnessKeys(int pressed) {
+  static int held = -1;
+  static uint32_t nextMs = 0;
+  if (pressed == keys::KEY_BRT || pressed == keys::KEY_DIM) {
+    held = pressed;
+    brightnessStep(held == keys::KEY_BRT);
+    nextMs = millis() + BRT_REPEAT_DELAY_MS;
+  } else if (held >= 0) {
+    if (!keys::isDown(held)) {
+      held = -1;
+    } else if ((int32_t)(millis() - nextMs) >= 0) {
+      brightnessStep(held == keys::KEY_BRT);
+      nextMs += BRT_REPEAT_MS;
+    }
+  }
+}
+
 void setup() {
   analogWriteFreq(PWM_HZ);
   keys::begin();
@@ -388,5 +434,6 @@ void loop() {
   while (n-- > 0) rxByte((uint8_t)Serial.read());
   const int k = keys::poll();
   if (k >= 0) showKey(k);
+  brightnessKeys(k);
   if (linkSeen && lit && millis() - lastFrameMs > LINK_TIMEOUT_MS) goDark();
 }

@@ -156,6 +156,16 @@ backlight and the CLR update mode.**
 - [x] 12 V in, `KBL 255` / `64` / `0`: every key with a legend lights.
 - [x] CLR at power-up shows UPDATE MODE and the RPI-RP2 drive.
 
+## 6. In the sim, firmware 0.3 (2026-12-22)
+
+Checklist: `docs/fenix_keys_test.html` (local). Flash firmware 0.3 with the unit closed
+(`pio run -t upload`), then the bridge with the Fenix powered.
+
+- [ ] Every key of the unit acts on the Fenix MCDU (no `refused by the Fenix` in the log).
+- [ ] A held key repeats or not as in the sim; nothing stays pressed after Ctrl+C.
+- [ ] BRT / DIM step the unit's panel and the sim's MCDU together; DIM never turns it off.
+- [ ] The seven lights follow the Fenix (FAIL / FM at power-up, MCDU MENU on a request).
+
 ## Open points
 
 - Keyboard: key count, matrix, board.

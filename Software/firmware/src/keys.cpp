@@ -125,6 +125,8 @@ void holdColumn(int col) {
 
 uint8_t indicators() { return indMask; }
 
+bool isDown(int key) { return key >= 0 && key < NUM_KEYS && stable[key]; }
+
 void setIndicatorLevel(uint8_t level) {
   pinMode(PIN_IND_OE, OUTPUT);
   analogWrite(PIN_IND_OE, 255 - level);  // /OE low = outputs on

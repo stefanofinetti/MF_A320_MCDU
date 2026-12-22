@@ -13,17 +13,28 @@ Design notes: ../../docs/architecture.md.
                                             no Pico needed: draws the screen to a PNG
   python mcdu_bridge.py --demo --madctl 0xE8 --invert 0
                                             first power-on tuning, applied live
+  python mcdu_bridge.py --no-keys           screen and lights only, the unit's keys stay local
   python mcdu_bridge.py --test              show the firmware's test page
   python mcdu_bridge.py --white             whole active area white, to measure it
 
 The panel is dark unless the aircraft is powered, and without the sim or the bridge
 (requirement 3 in architecture.md).
+
+Keys: the Pico prints "KEY <name> DOWN|UP ..."; the bridge writes 1 / 0 to the matching
+Fenix switch (system.switches.S_CDUn_KEY_...) with the GraphQL dataRef.writeInt mutation
+(found by tools/fenix_key_test.py, 2026-12-22). BRT / DIM also go to the Fenix; the panel
+backlight itself is stepped by the Pico, since the Fenix exposes no brightness value.
+Lights: I_CDUn_FM1 ... I_CDUn_MCDU_MENU are read on the same subscription as the screen.
 """
 import argparse
 import asyncio
+import json
 import logging
+import queue
 import threading
 import time
+import urllib.error
+import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -105,17 +116,119 @@ def frame(kind, payload=b""):
     return b"\xA5\x5A" + head + payload + bytes((checksum,))
 
 
+# --------------------------------------------------------------------------- keys and lights
+
+# Firmware key names (keys.cpp) whose Fenix switch name differs; the others are
+# S_CDUn_KEY_<same name> (architecture.md, "Complete variable list").
+FENIX_KEY_RENAME = {
+    "RADNAV": "KEY_RAD_NAV", "FUELPRED": "KEY_FUEL_PRED", "SECFPLN": "KEY_SEC_FPLN",
+    "ATCCOMM": "KEY_ATC_COM", "SLEW_LEFT": "KEY_ARROW_LEFT", "SLEW_UP": "KEY_ARROW_UP",
+    "SLEW_RIGHT": "KEY_ARROW_RIGHT", "SLEW_DOWN": "KEY_ARROW_DOWN", "PLUSMINUS": "KEY_MINUS",
+    "SP": "KEY_SPACE", "OVFY": "KEY_OVFLY", "CLR": "KEY_CLEAR",
+    "BRT": "BRIGHTNESS_UP", "DIM": "BRIGHTNESS_DOWN",
+}
+FENIX_KEY_NONE = {"BLANK1", "BLANK2"}  # blank keys: no Fenix switch
+
+# Indicator bits of the 'I' frame (protocol.h) and their Fenix names.
+INDICATORS = ["FM1", "IND", "RDY", "FM2", "FAIL", "FM", "MCDU_MENU"]
+
+WRITE_INT = "mutation ($n: String!, $v: Int!) { dataRef { writeInt(name: $n, value: $v) } }"
+
+
+def fenix_key(name, side):
+    """Firmware key name -> Fenix switch name, or None for a key without one."""
+    if name in FENIX_KEY_NONE:
+        return None
+    return f"system.switches.S_CDU{side}_{FENIX_KEY_RENAME.get(name, 'KEY_' + name)}"
+
+
+def http_url(ws_url):
+    return ws_url.replace("wss://", "https://", 1).replace("ws://", "http://", 1)
+
+
+class FenixKeys:
+    """Writes key presses to the Fenix, in order, on a thread of its own.
+
+    1 on DOWN, 0 on UP. The Fenix does not release a key by itself (fenix_key_test.py), so
+    every key still down is released when the Pico is lost or the bridge stops.
+    """
+
+    def __init__(self, url, side):
+        self.url = http_url(url)
+        self.side = side
+        self.held = set()
+        self.jobs = queue.Queue()
+        threading.Thread(target=self._worker, daemon=True).start()
+
+    def key(self, name, down):
+        ref = fenix_key(name, self.side)
+        if ref is None:
+            return
+        if down:
+            self.held.add(ref)
+        else:
+            self.held.discard(ref)
+        self.jobs.put((ref, 1 if down else 0))
+
+    def release_all(self):
+        for ref in list(self.held):
+            self.jobs.put((ref, 0))
+        self.held.clear()
+
+    def close(self, timeout=2.0):
+        """Release every held key and wait (briefly) for the writes to go out."""
+        self.release_all()
+        done = threading.Event()
+        self.jobs.put(done)
+        done.wait(timeout)
+
+    def _worker(self):
+        while True:
+            job = self.jobs.get()
+            if isinstance(job, threading.Event):
+                job.set()
+                continue
+            ref, value = job
+            self._write(ref, value)
+
+    def _write(self, ref, value):
+        body = json.dumps({"query": WRITE_INT, "variables": {"n": ref, "v": value}}).encode()
+        req = urllib.request.Request(self.url, body, {"Content-Type": "application/json"})
+        t0 = time.monotonic()
+        try:
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                answer = json.loads(resp.read())
+        except (urllib.error.URLError, OSError, ValueError) as ex:
+            log.warning("key %s = %d not sent: %s", ref, value, ex)
+            return
+        if answer.get("errors") or not (answer.get("data") or {}).get("dataRef", {}).get("writeInt"):
+            log.warning("key %s = %d refused by the Fenix: %s", ref, value, json.dumps(answer))
+        else:
+            log.debug("key %s = %d (%.0f ms)", ref, value, (time.monotonic() - t0) * 1000)
+
+
+def parse_key_line(text):
+    """'KEY INIT DOWN r1 c5 n16' -> ('INIT', True); anything else -> None."""
+    parts = text.split()
+    if len(parts) >= 3 and parts[0] == "KEY" and parts[2] in ("DOWN", "UP"):
+        return parts[1], parts[2] == "DOWN"
+    return None
+
+
 # --------------------------------------------------------------------------- device
 
 class Device:
     """The Pico on USB serial. Reopens itself when unplugged; resends the state."""
 
-    def __init__(self, port, config, backlight):
+    def __init__(self, port, config, backlight, on_key=None, on_lost=None):
         self.port_arg = port
         self.config = config  # (madctl, invert) or None
         self.backlight = backlight
+        self.on_key = on_key    # on_key(name, down) for each KEY line of the Pico
+        self.on_lost = on_lost  # called when the Pico goes away (release held keys)
         self.ser = None
         self.last_frame = None  # last 'G', 'O' or 'T' frame, resent after a reconnect
+        self.last_ind = None    # last 'I' frame, resent after a reconnect
         self.warned = False
 
     def find_port(self):
@@ -149,6 +262,8 @@ class Device:
             self._write(frame("L", bytes((self.backlight,))))
         if self.last_frame is not None:
             self._write(self.last_frame)
+        if self.last_ind is not None:
+            self._write(self.last_ind)
         self._write(frame("P"))
         return True
 
@@ -158,8 +273,13 @@ class Device:
                 line = ser.readline()
             except (serial.SerialException, OSError, TypeError):
                 break
-            if line:
-                log.info("Pico: %s", line.decode(errors="replace").strip())
+            if not line:
+                continue
+            text = line.decode(errors="replace").strip()
+            log.info("Pico: %s", text)
+            key = parse_key_line(text)
+            if key and self.on_key:
+                self.on_key(*key)
 
     def _write(self, data):
         try:
@@ -172,6 +292,8 @@ class Device:
             except Exception:
                 pass
             self.ser = None
+            if self.on_lost:
+                self.on_lost()
             return False
 
     def _send_state(self, data):
@@ -189,6 +311,12 @@ class Device:
 
     def send_test(self):
         self._send_state(frame("T"))
+
+    def send_indicators(self, mask):
+        """Bit i lit = INDICATORS[i]."""
+        self.last_ind = frame("I", bytes((mask,)))
+        if self.ensure_open():
+            self._write(self.last_ind)
 
     def ping(self):
         if self.ensure_open():
@@ -314,12 +442,13 @@ def truthy(value):
         return text not in ("", "false", "off", "none")
 
 
-async def fenix_source(url, side, power_refs, publish):
-    """Publishes the MCDU grid while the aircraft is powered, None (panel dark) otherwise.
+async def fenix_source(url, side, power_refs, publish, publish_ind):
+    """Publishes the MCDU grid while the aircraft is powered, None (panel dark) otherwise,
+    and the indicator lights as a mask (bit i = INDICATORS[i]).
 
     Powered = any of power_refs is non-zero; without power_refs, a blank MCDU screen
     counts as unpowered (architecture.md, requirement 3). The status of the link goes to
-    the log only: without the sim the panel stays dark.
+    the log only: without the sim the panel and the lights stay dark.
     """
     from gql import Client, gql
     from gql.transport.websockets import WebsocketsTransport
@@ -327,11 +456,14 @@ async def fenix_source(url, side, power_refs, publish):
     name = f"aircraft.mcdu{side}.display"
     subscription = gql(SUBSCRIPTION)
     power = {ref: False for ref in power_refs}
+    ind_names = [f"system.indicators.I_CDU{side}_{n}" for n in INDICATORS]
+    lights = dict.fromkeys(ind_names, False)
     grid = None
 
     def update():
         powered = any(power.values()) if power_refs else (grid is not None and not is_blank(grid))
         publish(grid if powered and grid is not None else None)
+        publish_ind(sum(1 << i for i, n in enumerate(ind_names) if lights[n]))
 
     while True:
         try:
@@ -339,7 +471,7 @@ async def fenix_source(url, side, power_refs, publish):
             async with Client(transport=transport, fetch_schema_from_transport=False) as session:
                 log.info("connected to the Fenix at %s, following %s", url, name)
                 async for result in session.subscribe(
-                        subscription, variable_values={"names": [name, *power_refs]}):
+                        subscription, variable_values={"names": [name, *ind_names, *power_refs]}):
                     refs = result.get("dataRefs")
                     for ref in refs if isinstance(refs, list) else [refs]:
                         if not ref:
@@ -350,6 +482,8 @@ async def fenix_source(url, side, power_refs, publish):
                             except ET.ParseError as ex:
                                 log.warning("bad MCDU XML: %s", ex)
                                 continue
+                        elif ref.get("name") in lights:
+                            lights[ref["name"]] = truthy(ref.get("value"))
                         elif ref.get("name") in power:
                             power[ref["name"]] = truthy(ref.get("value"))
                             log.info("power %s = %s", ref["name"], ref.get("value"))
@@ -359,7 +493,9 @@ async def fenix_source(url, side, power_refs, publish):
         except Exception as ex:
             log.warning("Fenix not reachable (%s); panel dark, retrying in 3 s", ex)
             grid = None
+            lights = dict.fromkeys(ind_names, False)
             publish(None)
+            publish_ind(0)
         await asyncio.sleep(3)
 
 
@@ -385,9 +521,14 @@ async def run(args):
     if args.madctl is not None or args.invert is not None:
         config = (args.madctl if args.madctl is not None else 0x28,
                   args.invert if args.invert is not None else 0)
-    device = None if args.no_device else Device(args.port, config, args.backlight)
+    live = not (args.test or args.white or args.demo)
+    fenix_keys = FenixKeys(args.url, args.side) if live and not args.no_keys else None
+    device = None if args.no_device else Device(
+        args.port, config, args.backlight,
+        on_key=fenix_keys.key if fenix_keys else None,
+        on_lost=fenix_keys.release_all if fenix_keys else None)
     preview = Preview(args.preview) if args.preview else None
-    last = {"grid": "unset"}
+    last = {"grid": "unset", "ind": None}
 
     def publish(grid):
         """grid: the screen to show, or None for a dark panel."""
@@ -398,6 +539,14 @@ async def run(args):
             device.send_grid(grid) if grid is not None else device.send_off()
         if preview:
             preview.draw(grid if grid is not None else blank_grid())
+
+    def publish_ind(mask):
+        if mask == last["ind"]:
+            return
+        last["ind"] = mask
+        log.info("lights: %s", " ".join(n for i, n in enumerate(INDICATORS) if mask >> i & 1) or "off")
+        if device:
+            device.send_indicators(mask)
 
     async def keepalive():
         while True:
@@ -416,8 +565,14 @@ async def run(args):
     elif args.demo:
         source = demo_source(publish)
     else:
-        source = fenix_source(args.url, args.side, args.power_ref or [], publish)
-    await asyncio.gather(source, keepalive())
+        if fenix_keys:
+            log.info("keys go to the Fenix MCDU %d (--no-keys to keep them local)", args.side)
+        source = fenix_source(args.url, args.side, args.power_ref or [], publish, publish_ind)
+    try:
+        await asyncio.gather(source, keepalive())
+    finally:
+        if fenix_keys:
+            fenix_keys.close()
 
 
 def main():
@@ -432,6 +587,8 @@ def main():
                     help="Fenix datarefs meaning 'aircraft powered' (any non-zero = on); "
                          "default: a blank MCDU screen means off")
     ap.add_argument("--no-device", action="store_true", help="do not look for the Pico")
+    ap.add_argument("--no-keys", action="store_true",
+                    help="do not send the unit's keys to the Fenix (screen and lights only)")
     ap.add_argument("--preview", metavar="PNG", help="also draw the screen to this PNG file")
     ap.add_argument("--madctl", type=parse_int, help="panel MADCTL, e.g. 0x28 (live test)")
     ap.add_argument("--invert", type=int, choices=(0, 1), help="panel inversion (live test)")

@@ -16,6 +16,8 @@ namespace keys {
 constexpr int NUM_KEYS = 74;
 constexpr int NUM_INDICATORS = 7;
 constexpr int KEY_CLR = 73;  // index of CLR (manual number 74): held at power-up = update mode
+constexpr int KEY_BRT = 18;  // BRT (manual number 19): display brightness up, handled locally
+constexpr int KEY_DIM = 25;  // DIM (manual number 26): display brightness down
 
 extern const char *const kKeyNames[NUM_KEYS];
 extern const char *const kIndicatorNames[NUM_INDICATORS];
@@ -27,6 +29,7 @@ bool heldNow(int key);
 // Scans the matrix when due and prints debounced changes on Serial as
 // "KEY <name> DOWN|UP r<row> c<col> n<number>". Returns the key that went down, or -1.
 int poll();
+bool isDown(int key);  // debounced state from the last scan
 
 void setIndicators(uint8_t mask);       // bit i = kIndicatorNames[i] lit
 uint8_t indicators();
