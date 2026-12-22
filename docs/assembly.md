@@ -161,10 +161,20 @@ backlight and the CLR update mode.**
 Checklist: `docs/fenix_keys_test.html` (local). Flash firmware 0.3 with the unit closed
 (`pio run -t upload`), then the bridge with the Fenix powered.
 
-- [ ] Every key of the unit acts on the Fenix MCDU (no `refused by the Fenix` in the log).
-- [ ] A held key repeats or not as in the sim; nothing stays pressed after Ctrl+C.
-- [ ] BRT / DIM step the unit's panel and the sim's MCDU together; DIM never turns it off.
-- [ ] The seven lights follow the Fenix (FAIL / FM at power-up, MCDU MENU on a request).
+**Run 2026-12-22 (the user): 25 / 25 steps, everything passed but one point.**
+
+- [x] Firmware 0.3 flashed closed; BRT / DIM step the panel at the bench, repeat when held,
+  DIM never turns it off.
+- [x] Every key of the unit acts on the Fenix MCDU: page keys, A–Z, digits, `.`, `/`, SP,
+  +/-, the 12 LSKs, the four arrows, OVFY, CLR (pressed and held); no `refused` line; the
+  blank keys do nothing.
+- [x] Nothing stays pressed after Ctrl+C with a key held.
+- [x] BRT / DIM pressed: the unit's panel and the sim's MCDU step together.
+- [ ] **DIM held: the unit steps down several times, the sim only once.** The Fenix steps
+  once per press, not while held. Bridge fixed the same day (one press per step); to check
+  again: `docs/brt_hold_test.html` (local). **Checked 2026-12-22: the sim now steps with the
+  unit while held**; at the unit's lowest step the sim is darker.
+- [x] Lights: all off with the aircraft unpowered; FAIL then FM at power-up, as in the sim.
 
 ## Open points
 

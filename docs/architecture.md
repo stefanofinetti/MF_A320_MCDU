@@ -1171,4 +1171,20 @@ when the Fenix is not reachable. Indicator brightness (`D`) and the key backligh
 not driven yet: the pedestal lighting range is still to measure.
 
 Built 2026-12-22 (RAM 5.6 %, flash 4.4 %); the bridge tested on the PC against a fake GraphQL
-server (all 74 names, order, release on stop, refused writes logged). Not yet run in the sim.
+server (all 74 names, order, release on stop, refused writes logged).
+
+**In the sim, 2026-12-22 (the user, `docs/fenix_keys_test.html`): every key works**, all 72
+names accepted, no key left pressed after Ctrl+C, the lights follow the Fenix (off cold and
+dark, FAIL then FM at power-up). **One gap: a held BRT / DIM steps the unit several times
+but the Fenix only once**, since the Fenix steps per press.
+
+**Fix (2026-12-22, bridge only, the user's go):** BRT / DIM go to the Fenix as presses
+(1, `PULSE_S` 80 ms, 0), not as held switches: one when the key goes down, then one for each
+further `BRT <level>` line the Pico prints while the key is held. Both take the same number
+of steps; at the Pico's top or bottom step the press still goes out (no `BRT` line follows),
+so pressing again at the end also brings the sim to its end. Checked on the PC against the
+fake server (DIM held 4 steps = 4 presses, BRT at the top = 1 press).
+**In the sim (the user, 2026-12-22, `docs/brt_hold_test.html`): works.** DIM held now steps
+the sim several times; BRT held brings both back up. Left: at the unit's lowest step the sim
+is darker than the unit, so the Fenix's scale is not the unit's (darker floor or bigger
+steps); not readable from the Fenix, so it stays as it is unless the step count is matched.

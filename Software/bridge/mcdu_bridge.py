@@ -23,7 +23,9 @@ The panel is dark unless the aircraft is powered, and without the sim or the bri
 Keys: the Pico prints "KEY <name> DOWN|UP ..."; the bridge writes 1 / 0 to the matching
 Fenix switch (system.switches.S_CDUn_KEY_...) with the GraphQL dataRef.writeInt mutation
 (found by tools/fenix_key_test.py, 2026-12-22). BRT / DIM also go to the Fenix; the panel
-backlight itself is stepped by the Pico, since the Fenix exposes no brightness value.
+backlight itself is stepped by the Pico, since the Fenix exposes no brightness value. The
+Fenix steps once per press, so a held BRT / DIM is sent as one press per "BRT <level>" step
+of the Pico.
 Lights: I_CDUn_FM1 ... I_CDUn_MCDU_MENU are read on the same subscription as the screen.
 """
 import argparse
@@ -132,6 +134,9 @@ FENIX_KEY_NONE = {"BLANK1", "BLANK2"}  # blank keys: no Fenix switch
 # Indicator bits of the 'I' frame (protocol.h) and their Fenix names.
 INDICATORS = ["FM1", "IND", "RDY", "FM2", "FAIL", "FM", "MCDU_MENU"]
 
+BRIGHTNESS_KEYS = {"BRT", "DIM"}
+PULSE_S = 0.08  # one BRT / DIM press sent to the Fenix: 1, this long, 0
+
 WRITE_INT = "mutation ($n: String!, $v: Int!) { dataRef { writeInt(name: $n, value: $v) } }"
 
 
@@ -151,12 +156,19 @@ class FenixKeys:
 
     1 on DOWN, 0 on UP. The Fenix does not release a key by itself (fenix_key_test.py), so
     every key still down is released when the Pico is lost or the bridge stops.
+
+    BRT / DIM are sent as presses instead (1, PULSE_S, 0): one when the key goes down, then
+    one for every further step the Pico reports while it is held. The Fenix steps once per
+    press, the Pico repeats while held: this keeps the two at the same number of steps,
+    and a press at the Pico's top or bottom step still moves the sim towards its own end.
     """
 
     def __init__(self, url, side):
         self.url = http_url(url)
         self.side = side
         self.held = set()
+        self.brightness = None  # BRT / DIM switch held now, or None
+        self.first_step = False  # the Pico's first step was already sent with the press
         self.jobs = queue.Queue()
         threading.Thread(target=self._worker, daemon=True).start()
 
@@ -164,13 +176,35 @@ class FenixKeys:
         ref = fenix_key(name, self.side)
         if ref is None:
             return
+        if name in BRIGHTNESS_KEYS:
+            if down:
+                self.brightness, self.first_step = ref, True
+                self._pulse(ref)
+            elif ref == self.brightness:
+                self.brightness = None
+            return
         if down:
             self.held.add(ref)
         else:
             self.held.discard(ref)
         self.jobs.put((ref, 1 if down else 0))
 
+    def brightness_step(self):
+        """The Pico printed "BRT <level>": its panel took one step."""
+        if self.brightness is None:
+            return
+        if self.first_step:
+            self.first_step = False  # the step of the press itself, already sent
+        else:
+            self._pulse(self.brightness)
+
+    def _pulse(self, ref):
+        self.jobs.put((ref, 1))
+        self.jobs.put(PULSE_S)
+        self.jobs.put((ref, 0))
+
     def release_all(self):
+        self.brightness = None
         for ref in list(self.held):
             self.jobs.put((ref, 0))
         self.held.clear()
@@ -187,6 +221,9 @@ class FenixKeys:
             job = self.jobs.get()
             if isinstance(job, threading.Event):
                 job.set()
+                continue
+            if isinstance(job, float):
+                time.sleep(job)
                 continue
             ref, value = job
             self._write(ref, value)
@@ -207,6 +244,12 @@ class FenixKeys:
             log.debug("key %s = %d (%.0f ms)", ref, value, (time.monotonic() - t0) * 1000)
 
 
+def is_brightness_line(text):
+    """'BRT 146': the Pico stepped its panel backlight."""
+    parts = text.split()
+    return len(parts) == 2 and parts[0] == "BRT" and parts[1].isdigit()
+
+
 def parse_key_line(text):
     """'KEY INIT DOWN r1 c5 n16' -> ('INIT', True); anything else -> None."""
     parts = text.split()
@@ -220,12 +263,13 @@ def parse_key_line(text):
 class Device:
     """The Pico on USB serial. Reopens itself when unplugged; resends the state."""
 
-    def __init__(self, port, config, backlight, on_key=None, on_lost=None):
+    def __init__(self, port, config, backlight, on_key=None, on_lost=None, on_brightness=None):
         self.port_arg = port
         self.config = config  # (madctl, invert) or None
         self.backlight = backlight
         self.on_key = on_key    # on_key(name, down) for each KEY line of the Pico
         self.on_lost = on_lost  # called when the Pico goes away (release held keys)
+        self.on_brightness = on_brightness  # called on each "BRT <level>" line
         self.ser = None
         self.last_frame = None  # last 'G', 'O' or 'T' frame, resent after a reconnect
         self.last_ind = None    # last 'I' frame, resent after a reconnect
@@ -280,6 +324,8 @@ class Device:
             key = parse_key_line(text)
             if key and self.on_key:
                 self.on_key(*key)
+            elif self.on_brightness and is_brightness_line(text):
+                self.on_brightness()
 
     def _write(self, data):
         try:
@@ -526,7 +572,8 @@ async def run(args):
     device = None if args.no_device else Device(
         args.port, config, args.backlight,
         on_key=fenix_keys.key if fenix_keys else None,
-        on_lost=fenix_keys.release_all if fenix_keys else None)
+        on_lost=fenix_keys.release_all if fenix_keys else None,
+        on_brightness=fenix_keys.brightness_step if fenix_keys else None)
     preview = Preview(args.preview) if args.preview else None
     last = {"grid": "unset", "ind": None}
 
