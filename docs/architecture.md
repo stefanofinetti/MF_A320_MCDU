@@ -221,7 +221,7 @@ Keys write 1 on press, 0 on release (HubHop presets).
 |---|---|---|---|
 | Screen | `aircraft.mcdu1.display` (XML) | read | works (bridge, live) |
 | FM1, IND, RDY, FM2, FAIL, FM, MCDU MENU lights | `I_CDU1_FM1`, `I_CDU1_IND`, `I_CDU1_RDY`, `I_CDU1_FM2`, `I_CDU1_FAIL`, `I_CDU1_FM`, `I_CDU1_MCDU_MENU` | read | names exist (live, HubHop) |
-| Key backlight | `N_PED_LIGHTING_PEDESTAL` (lamp level; HubHop shows it x 50) or the knob `A_PED_LIGHTING_PEDESTAL` 0..1 | read | range to measure |
+| Key backlight | the knob `system.analog.A_PED_LIGHTING_PEDESTAL`, 0..1023 (`N_PED_LIGHTING_PEDESTAL` does not answer on GraphQL) | read | in the bridge since 2026-12-23 |
 | Display brightness | none: `A_CDU1_BRIGHTNESS` stayed 255 while the written BRT / DIM dimmed the sim's MCDU (2026-12-22). The Pico handles it | — | local (firmware 0.3) |
 | Aircraft powered | blank screen = off (works); or `S_OH_ELEC_BAT1` / `BAT2` / `S_OH_ELEC_EXT_PWR` | read | works |
 
@@ -1188,3 +1188,27 @@ fake server (DIM held 4 steps = 4 presses, BRT at the top = 1 press).
 the sim several times; BRT held brings both back up. Left: at the unit's lowest step the sim
 is darker than the unit, so the Fenix's scale is not the unit's (darker floor or bigger
 steps); not readable from the Fenix, so it stays as it is unless the step count is matched.
+
+## Key backlight in the bridge (2026-12-23)
+
+The user, flying: the key backlight stayed off, though it had worked at the bench. It had only
+ever been lit by the `KBL` test command: the firmware starts it at 0 and the bridge never sent a
+`K` frame. Bridge only, the firmware stays 0.3:
+
+* Source: `system.analog.A_PED_LIGHTING_PEDESTAL`, read live at 922 with the aircraft powered. Range 0..1023 (HubHop's presets scale the LVar by 1023), mapped
+  straight to 0..255. The `N_` lamp level did not answer in any GraphQL namespace tried.
+* It is the knob's position and does not say whether the lamps have power, so the bridge sends
+  0 while the aircraft is unpowered (same rule as the screen), when the Fenix is not reachable
+  and on Ctrl+C. The level is resent after a USB reconnect. A bridge killed without Ctrl+C
+  leaves the keys lit: the firmware's 15 s timeout darkens only the panel.
+* Checked on the PC with a fake subscription (knob, power off and on, link lost) and read-only
+  against the running sim (922 -> 230). **On the unit (the user, 2026-12-23): the keys light and
+  follow the knob.** Dark when unpowered and on Ctrl+C: not reported yet
+  (`docs/key_backlight_test.html`).
+* **The knob is polled, every 0.5 s (`PEDESTAL_POLL_S`).** First version on the screen's
+  subscription: the keys lit but did not follow the knob (the user). Recorded while the user
+  turned it 1023 -> 0 -> 1023: the Fenix pushes nothing for this name, and gives the current
+  value only on subscribe. So a short subscription of its own, on the same WebSocket, reads it
+  again. Cost measured with the sim running: 7 ms round trip, 1 ms of CPU per read.
+* The read's time limit uses `asyncio.timeout`, not `asyncio.wait_for`: on Python 3.11
+  `wait_for` swallowed the task's cancel, and the poll outlived a lost link.

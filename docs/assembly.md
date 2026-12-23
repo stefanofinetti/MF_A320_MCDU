@@ -176,6 +176,14 @@ Checklist: `docs/fenix_keys_test.html` (local). Flash firmware 0.3 with the unit
   unit while held**; at the unit's lowest step the sim is darker.
 - [x] Lights: all off with the aircraft unpowered; FAIL then FM at power-up, as in the sim.
 
+## 7. Key backlight in the sim (2026-12-23)
+
+Checklist: `docs/key_backlight_test.html` (local). Bridge update only, 12 V plugged in.
+
+- [x] Aircraft powered: the keys light and follow the pedestal integral lighting knob
+  (2026-12-23, the user).
+- [ ] Knob at zero, aircraft unpowered, bridge stopped with Ctrl+C: keys dark.
+
 ## Open points
 
 - Keyboard: key count, matrix, board.

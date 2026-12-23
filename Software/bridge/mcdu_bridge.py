@@ -27,9 +27,11 @@ backlight itself is stepped by the Pico, since the Fenix exposes no brightness v
 Fenix steps once per press, so a held BRT / DIM is sent as one press per "BRT <level>" step
 of the Pico.
 Lights: I_CDUn_FM1 ... I_CDUn_MCDU_MENU are read on the same subscription as the screen.
+Key backlight: follows the pedestal lighting knob while the aircraft is powered.
 """
 import argparse
 import asyncio
+import contextlib
 import json
 import logging
 import queue
@@ -134,6 +136,14 @@ FENIX_KEY_NONE = {"BLANK1", "BLANK2"}  # blank keys: no Fenix switch
 # Indicator bits of the 'I' frame (protocol.h) and their Fenix names.
 INDICATORS = ["FM1", "IND", "RDY", "FM2", "FAIL", "FM", "MCDU_MENU"]
 
+# Pedestal integral lighting knob, 0..1023. It is the knob's position, so it keeps its value
+# with the aircraft unpowered: the bridge turns the keys dark then.
+PEDESTAL_KNOB = "system.analog.A_PED_LIGHTING_PEDESTAL"
+PEDESTAL_MAX = 1023
+# The Fenix does not send this one when it changes (2026-12-23), only its value on subscribe:
+# it is read again with a short subscription of its own at this interval.
+PEDESTAL_POLL_S = 0.5
+
 BRIGHTNESS_KEYS = {"BRT", "DIM"}
 PULSE_S = 0.08  # one BRT / DIM press sent to the Fenix: 1, this long, 0
 
@@ -145,6 +155,15 @@ def fenix_key(name, side):
     if name in FENIX_KEY_NONE:
         return None
     return f"system.switches.S_CDU{side}_{FENIX_KEY_RENAME.get(name, 'KEY_' + name)}"
+
+
+def key_backlight_level(value):
+    """Pedestal knob value (0..PEDESTAL_MAX) -> 'K' frame level 0..255."""
+    try:
+        knob = float(value)
+    except (TypeError, ValueError):
+        return 0
+    return round(max(0.0, min(1.0, knob / PEDESTAL_MAX)) * 255)
 
 
 def http_url(ws_url):
@@ -273,6 +292,7 @@ class Device:
         self.ser = None
         self.last_frame = None  # last 'G', 'O' or 'T' frame, resent after a reconnect
         self.last_ind = None    # last 'I' frame, resent after a reconnect
+        self.last_kbl = None    # last 'K' frame, resent after a reconnect
         self.warned = False
 
     def find_port(self):
@@ -308,6 +328,8 @@ class Device:
             self._write(self.last_frame)
         if self.last_ind is not None:
             self._write(self.last_ind)
+        if self.last_kbl is not None:
+            self._write(self.last_kbl)
         self._write(frame("P"))
         return True
 
@@ -363,6 +385,12 @@ class Device:
         self.last_ind = frame("I", bytes((mask,)))
         if self.ensure_open():
             self._write(self.last_ind)
+
+    def send_key_backlight(self, level):
+        """0..255, the legends of the keys."""
+        self.last_kbl = frame("K", bytes((level,)))
+        if self.ensure_open():
+            self._write(self.last_kbl)
 
     def ping(self):
         if self.ensure_open():
@@ -488,34 +516,66 @@ def truthy(value):
         return text not in ("", "false", "off", "none")
 
 
-async def fenix_source(url, side, power_refs, publish, publish_ind):
+async def fenix_source(url, side, power_refs, publish, publish_ind, publish_kbl):
     """Publishes the MCDU grid while the aircraft is powered, None (panel dark) otherwise,
-    and the indicator lights as a mask (bit i = INDICATORS[i]).
+    the indicator lights as a mask (bit i = INDICATORS[i]) and the key backlight 0..255.
 
     Powered = any of power_refs is non-zero; without power_refs, a blank MCDU screen
     counts as unpowered (architecture.md, requirement 3). The status of the link goes to
-    the log only: without the sim the panel and the lights stay dark.
+    the log only: without the sim the panel, the lights and the keys stay dark.
     """
     from gql import Client, gql
     from gql.transport.websockets import WebsocketsTransport
 
     name = f"aircraft.mcdu{side}.display"
     subscription = gql(SUBSCRIPTION)
+    knob_query = gql(SUBSCRIPTION)
     power = {ref: False for ref in power_refs}
     ind_names = [f"system.indicators.I_CDU{side}_{n}" for n in INDICATORS]
     lights = dict.fromkeys(ind_names, False)
     grid = None
+    kbl = 0
 
     def update():
         powered = any(power.values()) if power_refs else (grid is not None and not is_blank(grid))
         publish(grid if powered and grid is not None else None)
         publish_ind(sum(1 << i for i, n in enumerate(ind_names) if lights[n]))
+        publish_kbl(kbl if powered else 0)
+
+    async def read_knob(session):
+        async with contextlib.aclosing(session.subscribe(
+                knob_query, variable_values={"names": [PEDESTAL_KNOB]})) as results:
+            async for result in results:
+                refs = result.get("dataRefs")
+                for ref in refs if isinstance(refs, list) else [refs]:
+                    if ref and ref.get("name") == PEDESTAL_KNOB:
+                        return key_backlight_level(ref.get("value"))
+        return 0
+
+    async def follow_knob(session):
+        nonlocal kbl
+        warned = False
+        while True:
+            try:
+                async with asyncio.timeout(3):  # not wait_for: in 3.11 it can swallow a cancel
+                    level = await read_knob(session)
+                warned = False
+                if level != kbl:
+                    kbl = level
+                    update()
+            except Exception as ex:  # keep the last level; a lost link ends the main loop
+                if not warned:
+                    log.warning("pedestal lighting not read: %r", ex)
+                    warned = True
+            await asyncio.sleep(PEDESTAL_POLL_S)
 
     while True:
+        knob_task = None
         try:
             transport = WebsocketsTransport(url=url)
             async with Client(transport=transport, fetch_schema_from_transport=False) as session:
                 log.info("connected to the Fenix at %s, following %s", url, name)
+                knob_task = asyncio.create_task(follow_knob(session))
                 async for result in session.subscribe(
                         subscription, variable_values={"names": [name, *ind_names, *power_refs]}):
                     refs = result.get("dataRefs")
@@ -542,6 +602,10 @@ async def fenix_source(url, side, power_refs, publish, publish_ind):
             lights = dict.fromkeys(ind_names, False)
             publish(None)
             publish_ind(0)
+            publish_kbl(0)
+        finally:
+            if knob_task:
+                knob_task.cancel()
         await asyncio.sleep(3)
 
 
@@ -575,7 +639,7 @@ async def run(args):
         on_lost=fenix_keys.release_all if fenix_keys else None,
         on_brightness=fenix_keys.brightness_step if fenix_keys else None)
     preview = Preview(args.preview) if args.preview else None
-    last = {"grid": "unset", "ind": None}
+    last = {"grid": "unset", "ind": None, "kbl": None}
 
     def publish(grid):
         """grid: the screen to show, or None for a dark panel."""
@@ -594,6 +658,14 @@ async def run(args):
         log.info("lights: %s", " ".join(n for i, n in enumerate(INDICATORS) if mask >> i & 1) or "off")
         if device:
             device.send_indicators(mask)
+
+    def publish_kbl(level):
+        if level == last["kbl"]:
+            return
+        last["kbl"] = level
+        log.info("key backlight: %d", level)
+        if device:
+            device.send_key_backlight(level)
 
     async def keepalive():
         while True:
@@ -614,12 +686,15 @@ async def run(args):
     else:
         if fenix_keys:
             log.info("keys go to the Fenix MCDU %d (--no-keys to keep them local)", args.side)
-        source = fenix_source(args.url, args.side, args.power_ref or [], publish, publish_ind)
+        source = fenix_source(args.url, args.side, args.power_ref or [], publish, publish_ind,
+                              publish_kbl)
     try:
         await asyncio.gather(source, keepalive())
     finally:
         if fenix_keys:
             fenix_keys.close()
+        if last["kbl"]:
+            publish_kbl(0)  # the Pico would keep the keys lit without the bridge
 
 
 def main():
