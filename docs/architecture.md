@@ -1203,8 +1203,8 @@ ever been lit by the `KBL` test command: the firmware starts it at 0 and the bri
   leaves the keys lit: the firmware's 15 s timeout darkens only the panel.
 * Checked on the PC with a fake subscription (knob, power off and on, link lost) and read-only
   against the running sim (922 -> 230). **On the unit (the user, 2026-12-23): the keys light and
-  follow the knob.** Dark when unpowered and on Ctrl+C: not reported yet
-  (`docs/key_backlight_test.html`).
+  follow the knob.** Dark when unpowered and on Ctrl+C: confirmed
+  the same day.
 * **The knob is polled, every 0.5 s (`PEDESTAL_POLL_S`).** First version on the screen's
   subscription: the keys lit but did not follow the knob (the user). Recorded while the user
   turned it 1023 -> 0 -> 1023: the Fenix pushes nothing for this name, and gives the current
@@ -1212,3 +1212,7 @@ ever been lit by the `KBL` test command: the firmware starts it at 0 and the bri
   again. Cost measured with the sim running: 7 ms round trip, 1 ms of CPU per read.
 * The read's time limit uses `asyncio.timeout`, not `asyncio.wait_for`: on Python 3.11
   `wait_for` swallowed the task's cancel, and the poll outlived a lost link.
+* **Started with the sim:** `Software/bridge/start_bridge.bat`, an entry of MSFS Addon Linker's
+  program list (it takes one .exe or .bat; `python.exe script.py` in the program field does not
+  start). It opens the bridge minimised and does nothing if one is already running. The
+  bridge waits for the Fenix by itself, so the start order does not matter.

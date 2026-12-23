@@ -182,7 +182,9 @@ Checklist: `docs/key_backlight_test.html` (local). Bridge update only, 12 V plug
 
 - [x] Aircraft powered: the keys light and follow the pedestal integral lighting knob
   (2026-12-23, the user).
-- [ ] Knob at zero, aircraft unpowered, bridge stopped with Ctrl+C: keys dark.
+- [x] Knob at zero, aircraft unpowered, bridge stopped with Ctrl+C: keys dark (2026-12-23).
+- [x] MSFS Addon Linker: program entry on `Software/bridge/start_bridge.bat`; the bridge starts
+  with the sim (2026-12-23, the user).
 
 ## Open points
 
