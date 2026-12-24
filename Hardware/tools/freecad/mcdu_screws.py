@@ -26,6 +26,8 @@ g = doc.getObject("Params").get
 pcb_top, pcb_t, back_out = g("pcb_top"), g("pcb_t"), g("back_out")
 pcb_bot = pcb_top - pcb_t
 BOSSES = [(25, 22), (121, 22), (20, 100), (126, 100), (8, 140), (131, 140), (55.5, 222.5), (112, 222.5)]
+FS_LOW = [(5.4, 107.0), (140.6, 107.0), (8.6, 200.0), (136.5, 200.0)]
+FS_TOP = [(6.0, 6.0), (140.0, 6.0)]
 MOD = [(L.MOD_X + hx, L.MOD_Y + hy) for hx, hy in ((1.95, 5.55), (92.07, 5.55), (2.15, 53.62), (92.17, 53.72))]
 
 
@@ -36,7 +38,10 @@ def cyl(x, y, z0, length, d):
 # name, positions, head bottom Z, length under the head, test diameter, head (d, k, below)
 # "below": the head hangs under z0 (a cylinder head), or sinks into the part (countersunk)
 SCREWS = [
-    ("M2.5 x 12 board to panel insert", BOSSES, back_out + g("m25_cb_k"), 12.0, 2.5, (4.5, 1.7, True)),
+    ("M2.5 x 12 board to panel insert", BOSSES, pcb_bot, 12.0, 2.5, (4.5, 1.7, True)),
+    # from the face down: z0 is the tip; the countersunk head is the tapered hole's own shape
+    ("M3 x 25 countersunk, front to tray insert (tip at Z -25)", FS_LOW, -25.0, 25.0, 2.9, None),
+    ("M3 x 10 countersunk, front to tray insert, top (tip at Z -10)", FS_TOP, -10.0, 10.0, 2.9, None),
     ("M2.5 x 8 spacer, thread cut in PLA", MOD, pcb_bot, 8.0, 2.1, (4.5, 1.7, True)),
     ("M3 x 10 countersunk, stand to tray insert", L.HOLES, back_out - g("stand_flange_t"), 10.0, 2.9, None),
 ]

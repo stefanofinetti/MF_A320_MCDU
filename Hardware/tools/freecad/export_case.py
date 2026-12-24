@@ -1,7 +1,6 @@
 """Export the MCDU case tray for printing: STL Files/MCDU_Case.stl, back face on the bed,
 open side up, as modelled. No support: the only ceilings over air are the top openings
-(a 12 mm bridge) and the Ø5 counterbores of the board screws (1.8 deep, from the back),
-checked on the solid 2026-11-20.
+(a 12 mm bridge); no screw opening in the back but the stand's six since 2026-12-23.
 
   "C:/Program Files/FreeCAD 1.1/bin/FreeCADCmd.exe" -c "exec(open('Hardware/tools/freecad/export_case.py').read())"
 
@@ -16,7 +15,7 @@ import Part
 V = App.Vector
 OUT = "STL Files"
 
-doc = App.openDocument(os.path.abspath("3D Files/MCDU.FCStd"))
+doc = App.openDocument(os.environ.get("MCDU_FCSTD") or os.path.abspath("3D Files/MCDU.FCStd"))
 doc.recompute()
 os.makedirs(OUT, exist_ok=True)
 tray = Part.getShape(doc.getObject("CaseTray")).copy()

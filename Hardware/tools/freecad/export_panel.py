@@ -7,8 +7,8 @@
                                  the face (slot 3, two 0.12 layers); the tick and window
                                  fill clear (slot 4)
   STL Files/MCDU_Island.stl      the raised island, one colour (grey-blue, slot 2), pins up
-  STL Files/MCDU_NumFrame.stl    the number key frame (2026-12-14), one colour, flat: the
-                                 face that is glued on the panel's back on the bed
+The number key frame is part of the plate since 2026-12-23. Print the plate with
+its bottom 2 mm at 100 % infill: solid grey is what stops the light (no bleed, 2026-12-24).
 
 The plate's face is on the bed (no support, checked 2026-11-19); the island too. Print the
 plate with 0.12 layers (first layer 0.10 or 0.12: either way the white is two layers).
@@ -48,7 +48,7 @@ def mesh_xml(shape):
     return "<mesh><vertices>%s</vertices><triangles>%s</triangles></mesh>" % (v, t), len(tris)
 
 
-doc = App.openDocument(os.path.abspath("3D Files/MCDU.FCStd"))
+doc = App.openDocument(os.environ.get("MCDU_FCSTD") or os.path.abspath("3D Files/MCDU.FCStd"))
 doc.recompute()
 os.makedirs(OUT, exist_ok=True)
 
@@ -115,11 +115,4 @@ path = os.path.join(OUT, "MCDU_Island.stl")
 mesh(isl).write(path)
 print("OK %s: %.1f x %.1f x %.2f" % (path, ib.XLength, ib.YLength, ib.ZLength))
 
-# ---- number key frame: one STL, glued face (the panel back side) on the bed
-nf = face_down(Part.getShape(doc.getObject("NumFrame")))
-nb = nf.BoundBox
-nf.translate(V(-nb.XMin, -nb.YMin, -nb.ZMin))
-path = os.path.join(OUT, "MCDU_NumFrame.stl")
-mesh(nf).write(path)
-print("OK %s: %.1f x %.1f x %.2f" % (path, nb.XLength, nb.YLength, nb.ZLength))
 App.closeDocument(doc.Name)

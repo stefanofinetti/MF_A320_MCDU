@@ -113,6 +113,17 @@ def intended(a, b, sh=None):
     return None
 
 
+def crop(shape, bb):
+    """The part of a many-faced solid within NEAR of the other one's box: same distance up
+    to NEAR, far fewer faces to measure (2026-12-23: the panel has over 500)."""
+    if len(shape.Faces) < 100:
+        return shape
+    m = NEAR + 0.5
+    box = Part.makeBox(bb.XLength + 2 * m, bb.YLength + 2 * m, bb.ZLength + 2 * m,
+                       App.Vector(bb.XMin - m, bb.YMin - m, bb.ZMin - m))
+    return shape.common(box)
+
+
 def main():
     doc = App.openDocument(FILE)
     doc.recompute()
@@ -120,7 +131,9 @@ def main():
     names = sorted(sh)
     boxes = {n: sh[n].BoundBox for n in names}
     rows, contacts = [], []
-    for a, b in itertools.combinations(names, 2):
+    # MCDU_SHARD=i/n measures every n-th pair only: run n copies side by side
+    i, n = map(int, os.environ.get("MCDU_SHARD", "0/1").split("/"))
+    for a, b in itertools.islice(itertools.combinations(names, 2), i, None, n):
         if a.startswith("board.") and b.startswith("board."):
             continue          # the board and its own parts: KiCad's DRC covers them
         ba, bb = boxes[a], boxes[b]
@@ -128,7 +141,10 @@ def main():
         bae.enlarge(NEAR)
         if not bae.intersect(bb):
             continue
-        d = sh[a].distToShape(sh[b])[0]
+        ca, cb = crop(sh[a], bb), crop(sh[b], ba)
+        if not ca.Faces or not cb.Faces:
+            continue                                  # nothing within NEAR
+        d = ca.distToShape(cb)[0]
         why = intended(a, b)
         if why:
             contacts.append((d, a, b, why))
@@ -138,7 +154,7 @@ def main():
             vol = 0.0
             if d < 1e-6:
                 try:
-                    vol = sh[a].common(sh[b]).Volume
+                    vol = crop(sh[a], boxes[b]).common(crop(sh[b], boxes[a])).Volume
                 except Exception:
                     vol = -1
             rows.append((d, vol, a, b))
@@ -161,7 +177,7 @@ def main():
         vol = 0.0
         if d < 1e-6:
             try:
-                vol = sh[a].common(sh[b]).Volume
+                vol = crop(sh[a], boxes[b]).common(crop(sh[b], boxes[a])).Volume
             except Exception:
                 vol = -1
         if why not in worst or vol > worst[why][0]:

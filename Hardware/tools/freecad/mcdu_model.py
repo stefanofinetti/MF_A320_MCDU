@@ -36,6 +36,11 @@ PARAMS = [
     ("unit_h", L.H, "outline height"),
     ("unit_r", 3.0, "outline corner radius"),
     ("pan_t", 2.0, "front panel thickness"),
+    ("pan_back", 1.5, "more plate behind pan_t, round the keys, lights and glass (light bleeding, 2026-12-23): 3.5 in all; keys and glass still stop at pan_t"),
+    ("pkt_clr", 0.4, "pocket in pan_back round each key flange, per side"),
+    ("pkt_glass", 0.5, "pocket in pan_back round the display glass, per side"),
+    ("pkt_tick", 2.4, "open channel in pan_back behind each LSK tick: width"),
+    ("pan_in", 2.3, "pan_back edge from the unit's side: 0.3 inside the tray walls"),
     ("hole_clr", 0.3, "gap round each key in its panel hole, per side (holes print about 0.15 small)"),
     ("isl_clr", 0.4, "gap round each key in the glued island's hole, per side: 0.1 more than the plate for the gluing offset"),
     ("wall", 0.5, "key casing wall (black, stops light leaking sideways)"),
@@ -58,7 +63,7 @@ PARAMS = [
     ("tab_w", 2.0, "number key anti-rotation tab, on the lip and flange: width (2026-12-14)"),
     ("tab_l", 1.5, "tab length beyond the flange (1.5: the FM light tube is 1.2 from the frame's edge)"),
     ("tab_ang", 225.0, "tab direction in the front view, degrees from +X: down-left, into the 8.7 diagonal gap"),
-    ("nf_t", 2.5, "number key frame, glued on the panel back: thickness (the tab stays in it when pressed)"),
+    ("nf_t", 2.5, "number key cage below pan_t, printed with the plate since 2026-12-23: depth (the tab stays in it when pressed)"),
     ("nf_clr", 0.3, "frame hole round the key flange, per side"),
     ("nf_hole_add", 0.45, "round holes print small (2.2 prints 1.8): added to the frame hole diameter"),
     ("nf_slot_clr", 0.2, "slot for the tab: gap each side (slots print true)"),
@@ -116,7 +121,7 @@ PARAMS = [
     ("bd_h", L.BRTDIM_HALF_H, "BRT and DIM halves, 1.9 mm web between them"),
     ("boss_d", 6.0, "front panel boss for the main board screws (M2.5 insert)"),
     ("m25_ins_d", 3.35, "M2.5 heat-set insert (3.5 x 3.0) hole: Glareshield, Ø3.35 prints about 3.2"),
-    ("m25_ins_l", 5.0, "M2.5 insert hole depth from the boss end (insert 3.0, the screw tip 0.6 short of the bottom)"),
+    ("m25_ins_l", 11.2, "M2.5 insert hole depth from the boss end: M2.5 x 12 from the board's back, tip 0.8 short of the bottom"),
     ("isl_margin", 1.5, "island edge beyond the key holes"),
     ("pin_d", 2.0, "island locating pin, on its underside (printed face down, pins up)"),
     ("pin_h", 1.2, "locating pin height"),
@@ -133,7 +138,13 @@ PARAMS = [
     ("tube_gap", 0.3, "indicator light tube end to the board's top face"),
     ("tube_led_m", 0.5, "indicator light tube inside: margin round the LED's pads"),
     ("fs_hole_d", 3.4, "front mounting screw (M3) through the whole unit"),
-    ("fs_col_d", 6.0, "column round each front screw (panel boss, tray column); 0.4 clear of the side walls"),
+    ("fs_col_d", 6.0, "panel boss round each low front screw; 0.4 clear of the side walls"),
+    ("fs_csk_d", 6.5, "M3 countersunk head (DIN 7991) in the panel face, 45 degrees: no support face down"),
+    ("fs_tcol_d", 8.5, "tray column under each low front screw, round its M3 insert"),
+    ("fs_tcol_top_d", 7.0, "tray column under each top front screw, joined to the corner"),
+    ("fs_tcol_gap", 0.3, "tray column to the board's back: the walls seat first"),
+    ("fs_top_gap", 0.2, "top tray column to the panel's back"),
+    ("fs_top_ins_l", 8.0, "top insert hole depth: M3 x 10, insert 5.7"),
     ("pico_w", 21.0, "Raspberry Pi Pico"),
     ("pico_l", 51.0, ""),
     ("pico_t", 1.0, ""),
@@ -147,10 +158,6 @@ PARAMS = [
     ("back_gap", 6.5, "board back face to the tray's inner back face (Pico USB plug, pins)"),
     ("back_in", "=pcb_top - pcb_t - back_gap", "tray inner back face Z"),
     ("back_out", "=back_in - back_t", "tray outer back face Z: unit depth 28.5 as the WinCtrl"),
-    ("tube_d", 6.0, "tray tubes that clamp the board to the panel bosses"),
-    ("m25_clear", 2.8, "M2.5 screw clearance through the tray and the board"),
-    ("m25_cb_d", 5.0, "counterbore for the M2.5 pan / cylinder head (Ø4.5) in the tray back, in the tube"),
-    ("m25_cb_k", 1.8, "counterbore depth: the head flush with the back, clear of the desk stand flange"),
     ("mnt_boss_d", 10.0, "boss round each WinCtrl mounting hole, inside the tray"),
     ("m3_ins_d", 4.2, "M3 heat-set insert (OD 4.6 x 5.7) hole, pressed in from inside the tray: Glareshield FCU bottom bosses, fitted as drawn"),
     ("m3_ins_l", 5.7, "M3 insert hole depth: the insert's length, 0.3 of the back below it"),
@@ -174,9 +181,10 @@ KEY_TYPES = {
 # main board screws into front panel bosses (layout coordinates, y down)
 BEVEL_TAPER = -45.0  # negative: the pocket narrows towards the glass (checked with bevel_probe 2026-11-18)
 JACK_X = 124.3   # the PJ-102A model on the board (2026-11-18)
-# Front mounting screws, as the WinCtrl front view (page 4): through the whole unit, for a
-# future panel mount (the RMP has the same kind). Layout coordinates, y down.
-FRONT_SCREWS = [(5.4, 3.6), (140.6, 3.6), (5.4, 107.0), (140.6, 107.0), (8.6, 200.0), (136.5, 200.0)]
+# Front screws (M3 countersunk, from the face): they hold the tray, in blind inserts. The low
+# four go through the board's holes; the top two pass the board's corner notches, moved in
+# from the WinCtrl's (5.4, 3.6) to leave 2.75 round the head (2026-12-23). y down.
+FRONT_SCREWS = [(6.0, 6.0), (140.0, 6.0), (5.4, 107.0), (140.6, 107.0), (8.6, 200.0), (136.5, 200.0)]
 # raised frame: outline minus the keyboard field (layout coordinates)
 # the two top screws sit in the tray's corner: their column is all tray, up to the panel
 FRONT_SCREWS_TOP = [s for s in FRONT_SCREWS if s[1] < 10]
@@ -184,6 +192,7 @@ FRONT_SCREWS_LOW = [s for s in FRONT_SCREWS if s[1] >= 10]
 # island locating pins: the only spots under the island with room (free radius 1.9, above
 # and below BRT / DIM, between the BLANK1 / MENU column and BRT / DIM)
 ISLAND_PINS = [(115.5, 112.3), (115.5, 131.9)]
+FUNC_LOW = ("AIRPORT", "BLANK2", "SLEW_LEFT", "SLEW_UP", "SLEW_RIGHT", "SLEW_DOWN")
 SENSORS = [(17.2, 5.9), (128.8, 5.9)]  # decorative light sensor rings (WinCtrl)
 # indicator LEDs on the board (mcdu_pcb.py): x, y, rotated 90; the blank light has none
 LIGHT_LED = {"FM1": (40.8, 5.4, False), "IND": (56.8, 5.4, False), "RDY": (72.8, 10.5, False),
@@ -746,7 +755,7 @@ def make_front_panel(doc, sh, items):
         sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_col_d") / 2), False)
     pad(body, "BossPad", sk, f"-({P('pcb_top')}) - {P('pan_t')}")
     # M2.5 heat-set insert holes in the board bosses, from the boss end (pressed in
-    # before the board goes on, never from outside)
+    # before the board goes on); the screws come from the board's back, not from the tray
     sk = new_sketch(body, "InsertSk", P("pcb_top"))
     for x, y in BOSSES:
         sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m25_ins_d") / 2), False)
@@ -813,7 +822,37 @@ def make_front_panel(doc, sh, items):
     ph = body.newObject("PartDesign::Pocket", "PinHoles")
     ph.Profile = sk
     ph.setExpression("Length", P("pin_hole_l"))
-    body.Tip = ph
+    # the thicker back: pan_back more plate, inside the tray walls, and the number key cage
+    # (nf_t deep); then one pocket up to pan_t round everything that stops there
+    pb, m = P("pan_back"), g("pan_in")
+    sk = new_sketch(body, "BackLayerSk", f"-{P('pan_t')} - {pb}")
+    rounded_rect(sk, m, -L.H + m, L.W - m, -m, 1.5)
+    pad(body, "BackLayer", sk, pb)
+    sk = new_sketch(body, "NumCageSk", f"-{P('pan_t')} - {P('nf_t')}")
+    pts = [V(x, -y, 0) for x, y in num_frame_outline(sh, items)]
+    for k in range(len(pts)):
+        sk.addGeometry(Part.LineSegment(pts[k], pts[(k + 1) % len(pts)]), False)
+    pad(body, "NumCage", sk, P("nf_t"))
+    sk = new_sketch(body, "BackPocketSk", f"-{P('pan_t')}")
+    add_faces(sk, back_pockets(sh, items, ticks))
+    bp = body.newObject("PartDesign::Pocket", "BackPockets")
+    bp.Profile = sk
+    bp.setExpression("Length", P("nf_t"))
+    # front screws through the thicker plate, countersunk in the face
+    sk = new_sketch(body, "FsHoleSk", z=0.0)
+    for x, y in FRONT_SCREWS:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_hole_d") / 2), False)
+    fh = body.newObject("PartDesign::Pocket", "FsHoles")
+    fh.Profile = sk
+    fh.Type = "ThroughAll"
+    sk = new_sketch(body, "FsCskSk", z=0.0)
+    for x, y in FRONT_SCREWS:
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_csk_d") / 2), False)
+    fc = body.newObject("PartDesign::Pocket", "FsCountersinks")
+    fc.Profile = sk
+    fc.setExpression("Length", f"({P('fs_csk_d')} - {P('fs_hole_d')}) / 2")
+    fc.TaperAngle = BEVEL_TAPER
+    body.Tip = fc
     finish(body)
     # the tick fill: white on the face, clear behind it (same plate print, other filaments)
     for name, z, t in (("TickWhite", f"-{P('tick_white_t')}", P("tick_white_t")),
@@ -863,22 +902,10 @@ def make_front_panel(doc, sh, items):
     finish(fr)
     tb = new_body(doc, part, "LightTubes", "Indicator light tubes (grey)")
     sk = new_sketch(tb, "LightTubesSk", f"{P('pcb_top')} + {P('tube_gap')}")
-    t, m, cw = g("tube_t"), g("tube_led_m"), g("case_wall")
-    lo_x, lo_y, hi_x, hi_y = cw + 0.3, cw + 0.3, L.W - cw - 0.3, L.H - cw - 0.3   # clear of the tray walls
-    for it in lights:
-        x0, x1 = it["x"] - it["w"] / 2, it["x"] + it["w"] / 2
-        y0, y1 = it["y"] - it["h"] / 2, it["y"] + it["h"] / 2
-        led = LIGHT_LED.get(it["name"])
-        if led:
-            lx, ly, rot = led
-            ex, ey = (LED_PADS[1], LED_PADS[0]) if rot else LED_PADS
-            x0, x1 = min(x0, lx - ex - m), max(x1, lx + ex + m)
-            y0, y1 = min(y0, ly - ey - m), max(y1, ly + ey + m)
-        ox0, oy0 = max(x0 - t, lo_x), max(y0 - t, lo_y)
-        ox1, oy1 = min(x1 + t, hi_x), min(y1 + t, hi_y)
-        plain_rect(sk, (ox0 + ox1) / 2, -(oy0 + oy1) / 2, ox1 - ox0, oy1 - oy0)
-        plain_rect(sk, (x0 + x1) / 2, -(y0 + y1) / 2, x1 - x0, y1 - y0)
-    tb.Tip = pad(tb, "LightTubesPad", sk, f"-({P('pcb_top')}) - {P('tube_gap')} - {P('pan_t')}")
+    for outer, inner in light_tubes(sh, items):
+        for x0, y0, x1, y1 in (outer, inner):
+            plain_rect(sk, (x0 + x1) / 2, -(y0 + y1) / 2, x1 - x0, y1 - y0)
+    tb.Tip = pad(tb, "LightTubesPad", sk, f"-({P('pcb_top')}) - {P('tube_gap')} - {P('pan_t')} - {P('pan_back')}")
     finish(tb)
 
     # the island: its own body, glued on the plate's face
@@ -903,7 +930,6 @@ def make_front_panel(doc, sh, items):
     pins.Reversed = True                                  # down into the plate
     isl.Tip = pins
     finish(isl)
-    make_num_frame(doc, sh, items, part)
     return part
 
 
@@ -952,45 +978,102 @@ def num_frame_outline(sh, items):
     return pts
 
 
-def make_num_frame(doc, sh, items, part):
-    """Number key frame (the user, 2026-12-14: the round keys turned in their holes).
-    Its own body, printed flat and glued on the back of the front panel already printed:
-    a hole round each key's flange and a slot for its tab. Put the twelve keys in the
-    panel, lay the frame over them with each tab in its slot, glue the frame's edge."""
+def light_tubes(sh, items):
+    """(outer, inner) boxes of the indicator light tubes, layout coordinates."""
     g = sh.get
-    body = new_body(doc, part, "NumFrame", "Number key frame (glue on the panel back)")
-    top = f"-{P('pan_t')}"
-    sk = new_sketch(body, "NumFrameSk", f"{top} - {P('nf_t')}")
-    pts = [V(x, -y, 0) for x, y in num_frame_outline(sh, items)]
-    for k in range(len(pts)):
-        sk.addGeometry(Part.LineSegment(pts[k], pts[(k + 1) % len(pts)]), False)
-    pad(body, "NumFramePad", sk, P("nf_t"))
-    sk = new_sketch(body, "NumFrameHolesSk", f"{top} - {P('nf_t')}")
-    dh = g("num_d") + 2 * g("flange_ext") + 2 * g("nf_clr") + g("nf_hole_add")
-    rt = g("num_d") / 2 + g("flange_ext") + g("tab_l") + g("nf_slot_end")
+    t, m, cw = g("tube_t"), g("tube_led_m"), g("case_wall")
+    lo_x, lo_y, hi_x, hi_y = cw + 0.3, cw + 0.3, L.W - cw - 0.3, L.H - cw - 0.3   # clear of the tray walls
+    out = []
     for it in items:
-        if it["kind"] != "number":
+        if it["kind"] != "light":
             continue
-        sk.addGeometry(Part.Circle(V(it["x"], -it["y"], 0), V(0, 0, 1), dh / 2), False)
-    holes = body.newObject("PartDesign::Pocket", "NumFrameHoles")
-    holes.Profile = sk
-    holes.Type = "ThroughAll"
-    holes.Midplane = True
-    # slots: from inside the hole out past the tab's tip (one sketch per slot: each
-    # overlaps its hole, and the holes are already cut)
-    last = holes
+        x0, x1 = it["x"] - it["w"] / 2, it["x"] + it["w"] / 2
+        y0, y1 = it["y"] - it["h"] / 2, it["y"] + it["h"] / 2
+        led = LIGHT_LED.get(it["name"])
+        if led:
+            lx, ly, rot = led
+            ex, ey = (LED_PADS[1], LED_PADS[0]) if rot else LED_PADS
+            x0, x1 = min(x0, lx - ex - m), max(x1, lx + ex + m)
+            y0, y1 = min(y0, ly - ey - m), max(y1, ly + ey + m)
+        out.append(((max(x0 - t, lo_x), max(y0 - t, lo_y), min(x1 + t, hi_x), min(y1 + t, hi_y)),
+                    (x0, y0, x1, y1)))
+    return out
+
+
+def rect_face(x0, y0, x1, y1):
+    """Flat face from layout coordinates (y down)."""
+    p = [V(x0, -y0, 0), V(x1, -y0, 0), V(x1, -y1, 0), V(x0, -y1, 0)]
+    return Part.Face(Part.makePolygon(p + p[:1]))
+
+
+def disc_face(x, y, r):
+    return Part.Face(Part.Wire(Part.makeCircle(r, V(x, -y, 0))))
+
+
+def union(faces):
+    return faces[0].fuse(faces[1:]).removeSplitter()
+
+
+def add_faces(sk, shape):
+    """The outlines of flat faces as sketch geometry (a sketch cannot hold overlapping
+    boxes, so they are joined first)."""
+    for f in shape.Faces:
+        for w in f.Wires:
+            for e in w.Edges:
+                a, b = e.Vertexes[0].Point, e.Vertexes[-1].Point
+                if e.Curve.TypeId == "Part::GeomLine":
+                    sk.addGeometry(Part.LineSegment(a, b), False)
+                elif len(e.Vertexes) == 1:
+                    sk.addGeometry(Part.Circle(e.Curve.Center, V(0, 0, 1), e.Curve.Radius), False)
+                else:
+                    mid = e.valueAt((e.FirstParameter + e.LastParameter) / 2)
+                    sk.addGeometry(Part.Arc(a, mid, b), False)
+
+
+def back_pockets(sh, items, ticks):
+    """What stays pan_t thick: the key flanges (one trench for the function keys and BRT /
+    DIM, under the glued island, and one per LSK column: no printable wall fits between), the number key cage's holes and tab
+    slots, the glass and the module header's solder, a channel behind each LSK tick, the
+    inside of the light tubes."""
+    g = sh.get
+    m = g("flange_ext") + g("pkt_clr")
+    fs = []
+    cols = []
     for it in items:
-        if it["kind"] != "number":
-            continue
-        sk = new_sketch(body, f"NumSlotSk_{it['name']}", f"{top} - {P('nf_t')}")
-        rot_rect(sk, it["x"], -it["y"], g("tab_ang"), g("num_d") / 2, rt, g("tab_w") + 2 * g("nf_slot_clr"))
-        last = body.newObject("PartDesign::Pocket", f"NumSlot_{it['name']}")
-        last.Profile = sk
-        last.Type = "ThroughAll"
-        last.Midplane = True
-    body.Tip = last
-    finish(body)
-    return body
+        k = it["kind"]
+        if k == "letter":
+            fs.append(rect_face(it["x"] - it["w"] / 2 - m, it["y"] - it["h"] / 2 - m,
+                                it["x"] + it["w"] / 2 + m, it["y"] + it["h"] / 2 + m))
+        elif k in ("func", "brtdim", "lsk"):
+            # function keys: the two rows across, then the AIRPORT and slew block
+            tag = k + str(it["x"] < L.CX) if k == "lsk" else "low" if it["name"] in FUNC_LOW else "rows"
+            b = [tag, it["x"] - it["w"] / 2 - m, it["y"] - it["h"] / 2 - m,
+                 it["x"] + it["w"] / 2 + m, it["y"] + it["h"] / 2 + m]
+            for c in cols:
+                if c[0] == tag:
+                    c[1:] = [min(c[1], b[1]), min(c[2], b[2]), max(c[3], b[3]), max(c[4], b[4])]
+                    break
+            else:
+                cols.append(b)
+        elif k == "number":
+            dh = g("num_d") + 2 * g("flange_ext") + 2 * g("nf_clr") + g("nf_hole_add")
+            rt = g("num_d") / 2 + g("flange_ext") + g("tab_l") + g("nf_slot_end")
+            slot = rect_face(0, -g("tab_w") / 2 - g("nf_slot_clr"), rt, g("tab_w") / 2 + g("nf_slot_clr"))
+            slot.rotate(V(0, 0, 0), V(0, 0, 1), g("tab_ang"))
+            slot.translate(V(it["x"], -it["y"], 0))
+            fs += [disc_face(it["x"], it["y"], dh / 2), slot]
+    fs += [rect_face(*c[1:]) for c in cols]
+    q = g("pkt_glass")
+    gx, gy = L.MOD_X + 4.91, L.MOD_Y + 1.27
+    fs.append(rect_face(gx - q, gy - q, gx + g("glass_w") + q, gy + g("glass_h") + q))
+    hy = L.MOD_Y + (39.75 + 19.43) / 2                       # header centre, as in make_display
+    fs.append(rect_face(L.MOD_X - 1.0, hy - 12.6, gx, hy + 12.6))
+    w0, _, w1, _ = L.WINDOW
+    for cx, cy, w, _ in ticks:
+        x0, x1 = (cx - w / 2 - 1.5, gx) if cx < L.CX else (gx + g("glass_w"), cx + w / 2 + 1.5)
+        fs.append(rect_face(x0, -cy - g("pkt_tick") / 2, x1, -cy + g("pkt_tick") / 2))
+    fs += [rect_face(*inner) for _, inner in light_tubes(sh, items)]
+    return union(fs)
 
 
 # ---------------------------------------------------------------- board and parts behind
@@ -1148,8 +1231,9 @@ def usb_z(sh):
 
 
 def make_case(doc, sh):
-    """Tray behind the panel: walls, back, tubes clamping the board, M3 mounting bosses,
-    openings in the top wall for the USB and the 12 V plugs."""
+    """Tray behind the panel: walls, back, columns with blind M3 inserts for the front screws
+    that hold it, M3 mounting bosses for the stand, openings in the top wall for the USB and
+    the 12 V plugs. The board is screwed to the panel only (2026-12-23)."""
     g = sh.get
     part = new_part(doc, "Case", "Case tray (back)")
     body = new_body(doc, part, "CaseTray", "Case tray")
@@ -1161,37 +1245,38 @@ def make_case(doc, sh):
     rounded_rect(sk, 0, -L.H, L.W, 0, g("unit_r"))
     rounded_rect(sk, w, -L.H + w, L.W - w, -w, 1.0)
     pad(body, "WallPad", sk, f"-{P('pan_t')} - {P('back_in')}")
-    sk = new_sketch(body, "TubeSk", P("back_in"))
-    for x, y in BOSSES:
-        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("tube_d") / 2), False)
-    pad(body, "TubePad", sk, f"{P('pcb_top')} - {P('pcb_t')} - {P('back_in')}")
+    z_col = f"{P('pcb_top')} - {P('pcb_t')} - {P('fs_tcol_gap')}"
+    z_top = f"-{P('pan_t')} - {P('pan_back')} - {P('fs_top_gap')}"
     sk = new_sketch(body, "FsColSk", P("back_in"))
     for x, y in FRONT_SCREWS_LOW:
-        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_col_d") / 2), False)
-    pad(body, "FsColPad", sk, f"{P('pcb_top')} - {P('pcb_t')} - {P('back_in')}")
+        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_tcol_d") / 2), False)
+    pad(body, "FsColPad", sk, f"{z_col} - {P('back_in')}")
     sk = new_sketch(body, "FsColTopSk", P("back_in"))
-    for x, y in FRONT_SCREWS_TOP:
-        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), 3.5), False)
-    pad(body, "FsColTopPad", sk, f"-{P('pan_t')} - {P('back_in')}")
+    rc = g("fs_tcol_top_d") / 2
+    for x, y in FRONT_SCREWS_TOP:                          # filled up to the two walls
+        d = 1 if x < L.CX else -1                          # into the unit
+        wx, wy = (1.2 if d > 0 else L.W - 1.2), 1.2        # inside the walls' thickness
+        fx, fy = x + d * rc, y + rc
+        # wall corner, along the side wall, round the screw, back along the top wall
+        q = [V(wx, -wy, 0), V(wx, -fy, 0), V(x, -fy, 0), V(fx, -y, 0), V(fx, -wy, 0)]
+        mid = V(x + d * rc * math.sqrt(0.5), -(y + rc * math.sqrt(0.5)), 0)
+        for a, b in ((0, 1), (1, 2), (3, 4), (4, 0)):
+            sk.addGeometry(Part.LineSegment(q[a], q[b]), False)
+        sk.addGeometry(Part.Arc(q[2], mid, q[3]), False)
+    pad(body, "FsColTopPad", sk, f"{z_top} - {P('back_in')}")
     sk = new_sketch(body, "MntBossSk", P("back_in"))
     for x, y in L.HOLES:
         sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("mnt_boss_d") / 2), False)
     pad(body, "MntBossPad", sk, f"{P('pcb_top')} - {P('pcb_t')} - 0.5 - {P('back_in')}")
-    sk = new_sketch(body, "ScrewSk", f"-{P('pan_t')}")
-    for x, y in BOSSES:
-        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m25_clear") / 2), False)
-    for x, y in FRONT_SCREWS:
-        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("fs_hole_d") / 2), False)
-    f = body.newObject("PartDesign::Pocket", "ScrewHoles")
-    f.Profile = sk
-    f.Type = "ThroughAll"
-    sk = new_sketch(body, "ScrewCbSk", P("back_out"))
-    for x, y in BOSSES:
-        sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m25_cb_d") / 2), False)
-    f = body.newObject("PartDesign::Pocket", "ScrewCounterbores")
-    f.Profile = sk
-    f.Reversed = True                                     # up into the back and the tube
-    f.setExpression("Length", P("m25_cb_k"))
+    # blind M3 insert holes for the front screws, pressed in from the open side
+    for tag, z, where, depth in (("Low", z_col, FRONT_SCREWS_LOW, f"{z_col} - {P('back_in')}"),
+                                 ("Top", z_top, FRONT_SCREWS_TOP, P("fs_top_ins_l"))):
+        sk = new_sketch(body, f"Fs{tag}InsSk", z)
+        for x, y in where:
+            sk.addGeometry(Part.Circle(V(x, -y, 0), V(0, 0, 1), g("m3_ins_d") / 2), False)
+        f = body.newObject("PartDesign::Pocket", f"Fs{tag}Inserts")
+        f.Profile = sk
+        f.setExpression("Length", depth)
     z_boss = f"{P('pcb_top')} - {P('pcb_t')} - 0.5"
     sk = new_sketch(body, "InsertSk", z_boss)
     for x, y in L.HOLES:

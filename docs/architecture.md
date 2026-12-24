@@ -1216,3 +1216,35 @@ ever been lit by the `KBL` test command: the firmware starts it at 0 and the bri
   program list (it takes one .exe or .bat; `python.exe script.py` in the program field does not
   start). It opens the bridge minimised and does nothing if one is already running. The
   bridge waits for the Fenix by itself, so the start order does not matter.
+
+## Printed parts, second version (2026-12-23, the user)
+
+After the first unit worked: three changes to the printed parts. **The board does not change,
+neither outline nor holes, for any reason.** Overrides *Screws and inserts*, *Front panel in two
+printed parts* and *Round keys: anti-rotation tab and glued frame* where they differ. Variants
+drawn in `docs/print_improvements.html` (local).
+
+* **Board screwed to the panel only.** The same eight M2.5 x 12 go in from the board's back into
+  the panel bosses (insert holes now 11.2 deep), heads between board and tray. The tray's eight
+  tubes, their holes and counterbores are gone.
+* **Tray screwed from the face**, with the six front screws, M3 countersunk (DIN 7991) flush in
+  45 degree countersinks (no support face down), into blind M3 inserts (OD 4.6 x 5.7) in the
+  tray: four M3 x 25 low, through the board's holes, in 8.5 columns 0.3 under the board; two
+  M3 x 10 at the top, in the corner columns. The back shows only the stand's six holes,
+  unchanged.
+* **Top two screws moved from (5.4, 3.6) to (6.0, 6.0)** and mirrored: at the old place the
+  countersink left 0.35 to the top edge, now 2.75. Still in the board's corner notches. They no
+  longer match the WinCtrl's front pattern; the user does not care.
+* **Plate 3.5 thick** (`pan_t` 2.0 + `pan_back` 1.5, added behind) against backlight bleeding,
+  printed with the bottom 2 mm at 100 % infill. **Printed by the user, 2026-12-24: no more
+  bleeding.** The user's reference: the Glareshield's face, 2 mm solid, does not
+  bleed. 4.5 was proposed and refused as far too much; a thin black layer inside too: he
+  knows from his prints that it does not stop the light.
+* **Keys, glass and board stay where they were**: pockets up to `pan_t` behind every key flange,
+  the glass and the module header, so the printed keys are reused. One trench for the rectangular
+  keys (covered by the glued island) and one per LSK column, where no printable wall fits. Open
+  channels behind the LSK ticks and inside the light tubes: their clear stays 2 mm.
+* The added thickness sits 0.3 inside the tray walls, so it also covers the joint.
+* **Round key cage printed with the plate** (`NumCage`, still 2.5 below `pan_t`, 1.0 proud of the
+  back). `NumFrame` and its STL are gone. The rectangular keys' island stays a glued part.
+* **Fuse F1** stands to Z -4.40 in the board STEP, 0.9 under the plate's back; it can be bent.

@@ -186,6 +186,22 @@ Checklist: `docs/key_backlight_test.html` (local). Bridge update only, 12 V plug
 - [x] MSFS Addon Linker: program entry on `Software/bridge/start_bridge.bat`; the bridge starts
   with the sim (2026-12-23, the user).
 
+## 8. Printed parts, second version (2026-12-23)
+
+New front panel and tray, everything else reused (keys, island, spacers, board, stand).
+Screws: 8 x M2.5 x 12 (the ones in use), 4 x M3 x 25 and 2 x M3 x 10 countersunk DIN 7991;
+inserts: 8 x M2.5 in the panel, 6 x M3 for the front screws and 6 x M3 for the stand in the tray.
+
+- [x] Panel (`STL Files/MCDU_Panel.3mf`) face down, no support, bottom 2 mm at 100 % infill
+  (printed 2026-12-24: no light bleeding).
+- [ ] Tray (`STL Files/MCDU_Case.stl`) back on the bed, no support.
+- [ ] Inserts: M2.5 in the eight panel bosses; M3 in the tray, all from the open side.
+- [ ] Glue the island on the face. Keys in, board on the bosses, eight M2.5 x 12 from the
+  board's back. The unit can be tested here with the back open.
+- [ ] Tray on, six countersunk screws from the face: M3 x 25 in the four low holes, M3 x 10 in
+  the two top ones. **Never an M3 x 25 at the top.**
+- [x] Backlight on in the dark: no light through the face; look between the LSKs.
+
 ## Open points
 
 - Keyboard: key count, matrix, board.
