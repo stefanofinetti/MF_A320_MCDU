@@ -806,6 +806,8 @@ WinCtrl's too); the far end 68 at the back, 95 at the front edge (228 × sin 16�
 then + 27 for the depth). The cables leave the top wall upwards, clear of the brackets.
 About 49 cm³ each (about 60 g of PLA at 100 %). Whole-unit check: the flanges sit on the tray's back (intended), no
 other contact, nothing else changes. Side view: `Hardware/stand_side.png` (not committed).
+Print files (2026-12-24): `export_stand.py` writes `STL Files/MCDU_StandL.stl` and `MCDU_StandR.stl`,
+foot on the bed, supports under the flange.
 
 ### Clearance check (`mcdu_clearance.py`, 2026-11-18)
 
