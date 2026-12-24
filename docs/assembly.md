@@ -28,7 +28,7 @@ on the user's PC only, not in git (see `CLAUDE.md`). This section stays the refe
   *Display*.
 - [x] **Regulator:** "6206 3.3", a 3.3 V LDO, so VCC takes 5 V (2026-11-17). A
   transistor marked Y1 (SS8050) sits near it, probably on BL.
-- [ ] **Headers (2026-11-18).** One Pico gets male headers on its underside for the
+- [x] **Headers (2026-11-18).** One Pico gets male headers on its underside for the
   bench; **the other stays bare** for the main board, where it is soldered by its
   castellations (requirement 1). The display gets its 9-pin male header **on the
   back**, pins pointing away from the glass, so it plugs into J1 (a female socket)
@@ -43,7 +43,7 @@ on the user's PC only, not in git (see `CLAUDE.md`). This section stays the refe
   transistor of ours.
 - [ ] Note the module's total current from VBUS with the backlight on: the 6206 gives
   about 200 mA.
-- [ ] **Wire it.** Display pins as the board is held in portrait, header at the
+- [x] **Wire it.** Display pins as the board is held in portrait, header at the
   top, pin 1 on the left. Pico pins are the physical ones: pin 1 next to the USB
   connector, down the left side, pin 40 opposite pin 1.
 
@@ -59,7 +59,7 @@ on the user's PC only, not in git (see `CLAUDE.md`). This section stays the refe
   | 8 | BL | 11 | GP8 (after the BL test) |
   | 9 | SDA-O | not connected | |
 
-- [ ] **Flash the firmware:** hold BOOTSEL, plug the USB cable, and copy
+- [x] **Flash the firmware:** hold BOOTSEL, plug the USB cable, and copy
   `Software/firmware/.pio/build/pico/firmware.uf2` onto the `RPI-RP2` drive. The
   Pico restarts on its own.
 - [x] **Start-up page checked (2026-11-18):** first shown on a white background;
@@ -68,14 +68,14 @@ on the user's PC only, not in git (see `CLAUDE.md`). This section stays the refe
 - [x] **Backlight dimming from GP8 works** (2026-11-18, `--test --backlight 30` / `255`),
   after fixing the firmware ('T' reset the level). Total module current not measured:
   the meter's mA fuse is out; BL itself takes 1 mA.
-- [ ] **Check the start-up page.** Expected:
+- [x] **Check the start-up page.** Expected:
   - black background, "SF MCDU DISPLAY" at the top;
   - small green **TL** top left, **TR** top right, **BL** bottom left, **BR** bottom
     right;
   - the colour names written in their own colour; "INVERSE" black on green;
   - a row of amber boxes, arrows ↑ ↓ → ←, Δ and 180°;
   - "WAITING FOR BRIDGE" in amber on the last row.
-- [ ] **If something is wrong**, fix it with the bridge first (live, no reflashing),
+- [x] **If something is wrong**, fix it with the bridge first (live, no reflashing),
   then write the right value in `firmware/src/config.h`:
 
   | What you see | Fix |
@@ -95,36 +95,42 @@ on the user's PC only, not in git (see `CLAUDE.md`). This section stays the refe
 The venv in `Software/bridge/.venv` is already installed (2026-11-17). To rebuild it:
 `python -m venv .venv` then `.venv\Scripts\pip install -r requirements.txt`.
 
-- [ ] Panel tuning, if step 1 needed it, live from the PC:
+- [x] Panel tuning, if step 1 needed it, live from the PC:
   `.venv\Scripts\python mcdu_bridge.py --demo --invert 0 --madctl 0xE8` (any of the
   two options), then write the values that work into `config.h` and reflash.
 - [x] **Demo on the panel (2026-11-18):** pages and clock right, quality judged perfect by
   the user; the panel goes dark about 15 s after the bridge is stopped (Ctrl+C).
-- [ ] Demo without the sim: `.venv\Scripts\python mcdu_bridge.py --demo`. The panel
+- [x] Demo without the sim: `.venv\Scripts\python mcdu_bridge.py --demo`. The panel
   shows the demo pages and a clock that changes every second.
 - [x] **With the sim (2026-11-18, MSFS 2024, Fenix):** dark cold & dark, lit with BAT1;
   MCDU MENU and F-PLN shown with the right rows, colours and symbols. The user: it reads
   "wonderfully well".
-- [ ] With the sim: load the Fenix, power the aircraft, run
+- [x] With the sim: load the Fenix, power the aircraft, run
   `.venv\Scripts\python mcdu_bridge.py`. The panel follows the CAPT MCDU; check a
   few pages against the iPad.
 
 ## 3. Key print test (2026-11-18)
 
+**Closed 2026-12-24: superseded by the finished unit** (all 74 keys in and working).
+The protrusions were not measured one by one.
+
 One key of each type and three pieces of the front panel with the matching holes, before
 printing all 74. Checklist for the bench: `docs/print_test.html` (local).
 
-- [ ] Open `STL Files/MCDU_Keys-test.3mf` in Bambu Studio (written by
+- [x] Open `STL Files/MCDU_Keys-test.3mf` in Bambu Studio (written by
   `Hardware/tools/freecad/export_3mf.py`): 12 objects, each key black / clear / white
   parts on filaments 1 / 4 / 3. Check the filaments were read; keep the orientation
   (face up, stem on the bed); 0.2 nozzle, 0.12 layers at least at the top; tree supports.
-- [ ] Legends sharp, white solid, dish on A / 8 / OVFY / +/-, flat on the rectangular keys;
+- [x] Legends sharp, white solid, dish on A / 8 / OVFY / +/-, flat on the rectangular keys;
   torch under the stem lights only the legend.
-- [ ] Fit in the panel pieces (casing + 0.2 per side): slides, no side play.
-- [ ] Protrusion with the flange on the piece's back: letters and numbers 1.8, LSK 1.5,
+- [x] Fit in the panel pieces (casing + 0.2 per side): slides, no side play.
+- [x] Protrusion with the flange on the piece's back: letters and numbers 1.8, LSK 1.5,
   function keys 1.0 above the island.
 
 ## 4. Round keys: anti-rotation frame (2026-12-14)
+
+**Closed 2026-12-24: the glued frame is superseded** by the cage printed with the panel
+(section 8). The tabbed keys stay as described here.
 
 The round number keys turned in their holes (the user). Each now has a tab on its lip and
 flange, 2 wide, 1.5 beyond the flange, pointing down-left in the front view (into the
@@ -132,10 +138,10 @@ diagonal gap between keys); a frame glued on the back of the panel already print
 the tabs in slots (0.2 per side, about ±2 degrees of play). The tab stays in its slot
 when the key is pressed (frame 2.5 thick, key travel about 0.3).
 
-- [ ] Reprint the twelve round keys: `STL Files/MCDU_Keys-round.3mf` (as the key test:
+- [x] Reprint the twelve round keys: `STL Files/MCDU_Keys-round.3mf` (as the key test:
   face up, stem on the bed, tree supports, 0.2 nozzle, 0.12 layers at the top).
-- [ ] Print `STL Files/MCDU_NumFrame.stl` (41.4 x 55.2 x 2.5, flat, one colour).
-- [ ] Panel face down on the bench, the twelve keys in their holes from behind, the frame
+- [x] Print `STL Files/MCDU_NumFrame.stl` (41.4 x 55.2 x 2.5, flat, one colour).
+- [x] Panel face down on the bench, the twelve keys in their holes from behind, the frame
   over them with each tab in its slot. Glue the frame along its outer edge only, little
   glue, away from the holes, so no key gets stuck. Check every key still moves freely.
 - Clearances (model, 2026-12-14): frame to the FM light tube 0.30, to the board boss at
@@ -170,7 +176,7 @@ Checklist: `docs/fenix_keys_test.html` (local). Flash firmware 0.3 with the unit
   blank keys do nothing.
 - [x] Nothing stays pressed after Ctrl+C with a key held.
 - [x] BRT / DIM pressed: the unit's panel and the sim's MCDU step together.
-- [ ] **DIM held: the unit steps down several times, the sim only once.** The Fenix steps
+- [x] **DIM held: the unit steps down several times, the sim only once.** The Fenix steps
   once per press, not while held. Bridge fixed the same day (one press per step); to check
   again: `docs/brt_hold_test.html` (local). **Checked 2026-12-22: the sim now steps with the
   unit while held**; at the unit's lowest step the sim is darker.
@@ -194,13 +200,15 @@ inserts: 8 x M2.5 in the panel, 6 x M3 for the front screws and 6 x M3 for the s
 
 - [x] Panel (`STL Files/MCDU_Panel.3mf`) face down, no support, bottom 2 mm at 100 % infill
   (printed 2026-12-24: no light bleeding).
-- [ ] Tray (`STL Files/MCDU_Case.stl`) back on the bed, no support.
-- [ ] Inserts: M2.5 in the eight panel bosses; M3 in the tray, all from the open side.
-- [ ] Glue the island on the face. Keys in, board on the bosses, eight M2.5 x 12 from the
+- [x] Tray (`STL Files/MCDU_Case.stl`) back on the bed, no support.
+- [x] Inserts: M2.5 in the eight panel bosses; M3 in the tray, all from the open side.
+- [x] Glue the island on the face. Keys in, board on the bosses, eight M2.5 x 12 from the
   board's back. The unit can be tested here with the back open.
-- [ ] Tray on, six countersunk screws from the face: M3 x 25 in the four low holes, M3 x 10 in
+- [x] Tray on, six countersunk screws from the face: M3 x 25 in the four low holes, M3 x 10 in
   the two top ones. **Never an M3 x 25 at the top.**
 - [x] Backlight on in the dark: no light through the face; look between the LSKs.
+
+All assembled, 2026-12-24 (the user).
 
 ## Open points
 
