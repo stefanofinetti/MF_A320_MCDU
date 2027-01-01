@@ -210,6 +210,33 @@ inserts: 8 x M2.5 in the panel, 6 x M3 for the front screws and 6 x M3 for the s
 
 All assembled, 2026-12-24 (the user).
 
+## 9. 0/1 power switch (2026-12-30, optional, never built yet)
+
+For a new unit; the user's own has none. Reasons in `architecture.md`, *0/1 power switch*. Needs the
+panel and the tray **both** with the switch, an E-Switch 100DP1T1B1M1QEH, thin wire: AWG 30 (0.8
+over the insulation) for the Pico, AWG 28 (1.2) for the 12 V.
+
+The lugs are two rows of three. **The middle lug of a row is joined to the outer lug on the side
+opposite to the lever.** Check with the multimeter before soldering.
+
+- [ ] **Try the idea first**, USB in, unit running: join Pico pins 37 and 38 with tweezers for a
+  moment. Display and lights must go off, and come back when released. If not, stop here.
+- [ ] Everything unplugged. **Pico row** (the row nearer the board): middle lug to Pico pin 38
+  (GND), the outer lug on the **I** side to pin 37 (3V3_EN). Both pins are on the board's back. The
+  wires pass from front to back in the board's top corner notch by the switch; tape them to the
+  board there, against the notch's inner corner, so the tray's corner column (about 1 mm away)
+  does not catch them.
+- [ ] **12 V row** (the row nearer the panel): lift the leg of fuse F1 out of its hole on the jack
+  side (F1 pad 1, `+12V_IN`), the other leg stays. Middle lug to the freed hole, the outer lug on
+  the **0** side to the lifted leg; insulate that joint. The wires run on the board's front,
+  between the indicator tubes and the display.
+- [ ] Meter, nothing plugged in: in 0, pins 37 and 38 joined and the 12 V row open; in I the
+  opposite.
+- [ ] Nut loose, switch hanging in front of the tongue, ring's tab towards I. Slide the tray on, the wall between
+  the switch's body and the ring; tab in its hole, six front screws, then the nut.
+- [ ] USB and 12 V in: 0 dark, I everything back and the bridge reconnects.
+- To open the unit again: loosen the nut, then the six screws. Nothing to unsolder.
+
 ## Open points
 
 - Keyboard: key count, matrix, board.

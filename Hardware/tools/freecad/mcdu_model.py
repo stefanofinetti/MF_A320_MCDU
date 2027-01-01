@@ -167,7 +167,27 @@ PARAMS = [
     ("dc_open_d", 12.0, "top wall opening for the 12 V plug (body about 10)"),
     ("usb_notch_w", 15.0, "board edge notch in front of the Pico USB: the plug clears the board"),
     ("usb_notch_d", 3.0, ""),
+    ("sw0_x", 20.0, "0/1 power switch (E-Switch 100 series DPDT toggle, 2026-12-30): centre in the top wall, from the left side"),
+    ("sw0_z", "=(pcb_top - pan_t - pan_back) / 2", "its axis: midway between the panel's back and the board"),
+    ("sw0_w", 12.7, "body along the wall (datasheet .500; the lever moves this way)"),
+    ("sw0_t", 11.43, "body from panel to board (datasheet .450)"),
+    ("sw0_d", 8.89, "body depth behind the wall (datasheet .350)"),
+    ("sw0_lug", 3.94, "solder lugs behind the body (datasheet .505 - .350)"),
+    ("sw0_bush_d", 6.35, "bushing 1/4-40 (B1)"),
+    ("sw0_bush_l", 8.89, "bushing length (datasheet .350)"),
+    ("sw0_ring_d", 11.89, "locking ring under the nut (HDW15)"),
+    ("sw0_tab_x", 6.1, "the ring's bent tab stops the switch turning: its hole from the axis (datasheet .240)"),
+    ("sw0_tab_d", 2.83, "tab hole: datasheet 2.38, + 0.45 because small holes print small"),
+    ("sw0_nut_t", 2.9, "ring 0.74, lock washer about 0.6, nut 1.57, on the wall's outer face"),
+    ("sw0_slot_w", 6.8, "slot in the tray's top wall, open towards the panel: the tray slides over the bushing"),
+    ("sw0_tng_clr", 0.3, "panel tongue that closes the slot: gap per side and to the bushing"),
+    ("sw0_tng_in", 0.2, "tongue inside both faces of the wall: the nut clamps the wall, never the tongue"),
+    ("sw0_mark_t", 0.5, "0 and I marks cut in the wall's outer face"),
 ]
+
+# The 0/1 switch (panel tongue, tray slot and marks, the switch itself). MCDU_POWER_SWITCH=0
+# gives the parts without it, as the user's own unit was printed on 2026-12-24.
+POWER_SWITCH = os.environ.get("MCDU_POWER_SWITCH", "1") != "0"
 
 # key types: name, casing size expressions (w, h) or diameter, stem
 KEY_TYPES = {
@@ -853,6 +873,18 @@ def make_front_panel(doc, sh, items):
     fc.setExpression("Length", f"({P('fs_csk_d')} - {P('fs_hole_d')}) / 2")
     fc.TaperAngle = BEVEL_TAPER
     body.Tip = fc
+    if POWER_SWITCH:                                      # the tongue in the tray's switch slot
+        x, w = g("sw0_x"), g("sw0_slot_w") - 2 * g("sw0_tng_clr")
+        y0, y1 = g("sw0_tng_in"), g("case_wall") - g("sw0_tng_in")
+        z_end = f"{P('sw0_z')} + {P('sw0_bush_d')} / 2 + {P('sw0_tng_clr')}"
+        sk = new_sketch(body, "SwTongueSk", z_end)
+        plain_rect(sk, x, -(y0 + y1) / 2, w, y1 - y0)
+        pad(body, "SwTongue", sk, f"-{P('pan_t')} - ({z_end})")
+        # its root joined to the thicker back, across the gap for the tray wall
+        yr = g("pan_in") + 0.2
+        sk = new_sketch(body, "SwTongueRootSk", f"-{P('pan_t')} - {P('pan_back')}")
+        plain_rect(sk, x, -(y0 + yr) / 2, w, yr - y0)
+        body.Tip = pad(body, "SwTongueRoot", sk, P("pan_back"))
     finish(body)
     # the tick fill: white on the face, clear behind it (same plate print, other filaments)
     for name, z, t in (("TickWhite", f"-{P('tick_white_t')}", P("tick_white_t")),
@@ -1308,6 +1340,98 @@ def make_case(doc, sh):
         f.Midplane = True
     f.Length = 3 * w
     body.Tip = f
+    if POWER_SWITCH:
+        x, zc, r = g("sw0_x"), g("sw0_z"), g("sw0_slot_w") / 2
+        sk, loc, _ = xz_sketch(body, "SwSlotSk", -w / 2)  # U open at the wall's top edge
+        a, b, c, d = loc(x - r, 0), loc(x - r, zc), loc(x + r, zc), loc(x + r, 0)
+        for p, q in ((a, b), (c, d), (d, a)):
+            sk.addGeometry(Part.LineSegment(p, q), False)
+        sk.addGeometry(Part.Arc(b, loc(x, zc - r), c), False)
+        # hole for the locking ring's tab, on the I side
+        sk.addGeometry(Part.Circle(loc(x - g("sw0_tab_x"), zc), V(0, 0, 1), g("sw0_tab_d") / 2), False)
+        f = body.newObject("PartDesign::Pocket", "SwSlot")
+        both_sides(f, sk, 3 * w)
+        # marks beside the ring: I towards the corner, 0 towards the USB
+        sk, loc, _ = xz_sketch(body, "SwMarkSk", 0.0)
+        for rr in (1.75, 1.0):
+            sk.addGeometry(Part.Circle(loc(x + 9.0, zc), V(0, 0, 1), rr), False)
+        polygon(sk, [loc(x - 9.0 + i, zc + k) for i, k in ((-0.4, -1.75), (0.4, -1.75), (0.4, 1.75), (-0.4, 1.75))])
+        f = body.newObject("PartDesign::Pocket", "SwMarks")
+        both_sides(f, sk, 2 * g("sw0_mark_t"))
+        body.Tip = f
+    finish(body)
+    return part
+
+
+def both_sides(f, sk, length):
+    """A pocket centred on its sketch, length in all."""
+    f.Profile = sk
+    f.Type = "Length"
+    if hasattr(f, "SideType"):
+        f.SideType = "Symmetric"
+    else:
+        f.Midplane = True
+    f.Length = length
+
+
+def make_power_switch(doc, sh):
+    """The 0/1 toggle, E-Switch 100 series DPDT ON-ON, bushing B1, lever T1, solder lugs M1
+    (datasheet sizes): body behind the top wall, ring and nut outside, lever drawn on I."""
+    g = sh.get
+    part = new_part(doc, "PowerSwitch", "0/1 power switch (E-Switch 100DP1T1B1M1QEH)")
+    x, zc, wall = g("sw0_x"), g("sw0_z"), g("case_wall")
+    body = new_body(doc, part, "SwitchBody", "Switch body, bushing, lugs")
+
+    def block(name, y, length, draw, inwards):
+        sk, loc, s = xz_sketch(body, name + "Sk", -y)
+        draw(sk, loc)
+        f = pad(body, name, sk, length)
+        f.Reversed = (s > 0) == inwards                   # inwards: towards -Y
+        return f
+
+    hw, ht = g("sw0_w") / 2, g("sw0_t") / 2
+    block("SwBody", wall, P("sw0_d"), lambda sk, loc: polygon(
+        sk, [loc(x - hw, zc - ht), loc(x + hw, zc - ht), loc(x + hw, zc + ht), loc(x - hw, zc + ht)]), True)
+    block("SwBushing", wall, P("sw0_bush_l"), lambda sk, loc: sk.addGeometry(
+        Part.Circle(loc(x, zc), V(0, 0, 1), g("sw0_bush_d") / 2), False), False)
+
+    def lugs(sk, loc):
+        for i in (-4.70, 0.0, 4.70):
+            for k in (-2.415, 2.415):
+                polygon(sk, [loc(x + i + a, zc + k + b) for a, b in
+                             ((-0.38, -1.015), (0.38, -1.015), (0.38, 1.015), (-0.38, 1.015))])
+    # 0.1 into the body, so the solid stays one
+    body.Tip = block("SwLugs", wall + g("sw0_d") - 0.1, f"{P('sw0_lug')} + 0.1", lugs, True)
+    finish(body)
+
+    body = new_body(doc, part, "SwitchNut", "Locking ring, lock washer and nut")
+
+    def ring(sk, loc):
+        for d in (g("sw0_ring_d"), g("sw0_bush_d")):
+            sk.addGeometry(Part.Circle(loc(x, zc), V(0, 0, 1), d / 2), False)
+    body.Tip = block("SwNut", 0.0, P("sw0_nut_t"), ring, False)
+    finish(body)
+
+    # lever: half profile turned round its own axis, tilted 12.5 degrees towards I
+    body = new_body(doc, part, "SwitchLever", "Lever (on I)")
+    sk = new_sketch(body, "SwLeverSk", P("sw0_z"))
+    a = math.radians(12.5)
+    ux, uy = -math.sin(a), math.cos(a)
+    y0, r, n = g("sw0_bush_l") - wall, 1.46, 10.41
+
+    def at(along, off):
+        return V(x + ux * along + uy * off, y0 + uy * along - ux * off, 0)
+    q = [at(0.4, 0), at(0.4, r), at(n - r, r), at(n, 0)]
+    sk.addGeometry(Part.LineSegment(q[0], q[1]), False)
+    sk.addGeometry(Part.LineSegment(q[1], q[2]), False)
+    sk.addGeometry(Part.Arc(q[2], at(n - r + r * math.sqrt(0.5), r * math.sqrt(0.5)), q[3]), False)
+    sk.addGeometry(Part.LineSegment(q[3], q[0]), False)
+    sk.addGeometry(Part.LineSegment(at(0, 0), at(n + 1, 0)), True)       # the axis
+    f = body.newObject("PartDesign::Revolution", "SwLever")
+    f.Profile = sk
+    f.ReferenceAxis = (sk, ["Axis0"])
+    f.Angle = 360.0
+    body.Tip = f
     finish(body)
     return part
 
@@ -1469,6 +1593,8 @@ def main():
     make_display(doc, sh)
     make_case(doc, sh)
     make_plugs(doc, sh)
+    if POWER_SWITCH:
+        make_power_switch(doc, sh)
     make_stand(doc, sh)
     doc.recompute()
 

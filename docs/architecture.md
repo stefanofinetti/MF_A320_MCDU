@@ -1250,3 +1250,40 @@ drawn in `docs/print_improvements.html` (local).
 * **Round key cage printed with the plate** (`NumCage`, still 2.5 below `pan_t`, 1.0 proud of the
   back). `NumFrame` and its STL are gone. The rectangular keys' island stays a glued part.
 * **Fuse F1** stands to Z -4.40 in the board STEP, 0.9 under the plate's back; it can be bent.
+
+## 0/1 power switch (2026-12-30, the user)
+
+The unit had no switch: turning it off meant pulling the USB and the 12 V plugs. Designed for
+whoever builds one from this repository; **the user's own unit stays without it, so this is
+drawn and checked on the model but not built, and the wiring is not bench tested.** The board does not change.
+
+* **Refused first:** the Glareshield's KCD1 rocker. It does not fit inside anywhere, and a box or
+  a bump on the back is ugly and in the way of the stand (the user, who proposed an E-Switch
+  toggle instead).
+* **Part: E-Switch 100DP1T1B1M1QEH** (DigiKey EG2398-ND), DPDT ON-NONE-ON, bushing 1/4-40, solder
+  lugs, silver contacts (5 A at 28 V DC; the gold ones are rated 0.4 VA only, too little for the
+  12 V side). Body 12.7 x 11.43 x 8.89 plus 3.94 of lugs.
+* **Place:** top wall, centre 20 from the left side (front view), midway between the panel's back
+  and the board (Z -10.95). The lever moves along the wall; **I** towards the corner, **0**
+  towards the USB, both cut in the wall.
+* **Slot, not a hole.** The board stays on the panel and the tray comes on from behind, so a
+  switch fixed in a closed hole would hit the board. The tray's wall has a slot 6.8 wide open
+  towards the panel: it slides over the bushing, then the nut is tightened from outside. A **tongue
+  on the panel** closes the slot (0.3 per side, 0.2 inside both faces of the wall, so the nut
+  clamps the wall and not the tongue). The locking ring's tab goes in its own hole beside the slot.
+* **What it switches, one pole each:**
+  * Pico: in 0 it joins `3V3_EN` (pin 37) to GND (pin 38), which turns the Pico's 3.3 V regulator
+    off, and with it the display backlight, the indicators and the USB link;
+  * 12 V: in 0 it opens the line to fuse F1, so the key backlight has no supply.
+  * **Not a total cut:** in 0 the USB's 5 V still reaches the Pico's input and the display module.
+* `MCDU_POWER_SWITCH=0` makes `mcdu_model.py` draw the parts **without** the switch, as on the
+  user's unit. Panel and tray go together: a panel with the tongue does not close on a tray
+  without the slot.
+* New check `mcdu_switch_check.py`: the four wires along their routes, and the tray sliding on
+  with board, switch and wires in place.
+* **Whole-unit check, 2026-12-30:** no overlap. Switch body to the panel tongue 0.20, to the panel's
+  back 1.73, to the board 1.82; tray sliding on: 0.50 to the board, 0.99 and 0.19 to the two Pico
+  wires. Everything else as before (closest: tray to light tubes 0.30, header to board part 0.31).
+  Screws: no overlap. Lever tip 17.1 out of the wall.
+* Print files: `MCDU_Panel.3mf` and `MCDU_Case.stl` now have the switch; the user's printed version is
+  kept beside them as `MCDU_Panel-no-switch.3mf` and `MCDU_Case-no-switch.stl` (local, not in git).

@@ -50,8 +50,8 @@ solids = {}
 for o in doc.Objects:
     if o.TypeId == "App::Part" and o.Name.startswith("K_"):
         solids[o.Name] = Part.getShape(o)
-for part in ("FrontPanel", "Display", "Case", "Plugs", "Stand"):
-    for b in doc.getObject(part).Group:
+for part in ("FrontPanel", "Display", "Case", "Plugs", "Stand", "PowerSwitch"):
+    for b in (doc.getObject(part).Group if doc.getObject(part) else []):
         if b.TypeId in ("PartDesign::Body", "App::Link"):
             s = Part.getShape(b)
             if not s.isNull():
